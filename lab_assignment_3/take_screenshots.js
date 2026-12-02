@@ -29,7 +29,7 @@ const D = __dirname + '/out/img/';
   // P3
   p = await ctx(640, 300); await p.goto('http://localhost:3003/');
   await p.click('#go'); await p.waitForTimeout(300); await snap(p, 'p3_empty');
-  for (const [c, n] of [['London', 'p3_london'], ['Karachi', 'p3_karachi'], ['Atlantis', 'p3_error']]) {
+  for (const [c, n] of [['London', 'p3_london'], ['Karachi', 'p3_karachi'], ['Notacity123', 'p3_error']]) {
     await p.fill('#city', c); await p.click('#go'); await p.waitForTimeout(600); await snap(p, n);
   }
 

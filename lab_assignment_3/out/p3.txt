@@ -1,8 +1,12 @@
 $ curl -s 'localhost:3003/api/weather?city=London'
-{"city":"London","temp":12.4,"description":"light rain","source":"sample data"}
+{"city":"London","temp":11.86,"description":"moderate rain","source":"OpenWeatherMap"}
+
 $ curl -s 'localhost:3003/api/weather?city=Karachi'
-{"city":"Karachi","temp":31,"description":"clear sky","source":"sample data"}
-$ curl -s 'localhost:3003/api/weather?city=Atlantis'
-{"error":"City not found (sample mode)"}
+{"city":"Karachi","temp":20.9,"description":"haze","source":"OpenWeatherMap"}
+
+$ curl -s 'localhost:3003/api/weather?city=Notacity123'
+{"error":"city not found"}
+
 $ curl -s 'localhost:3003/api/weather'
 {"error":"City is required"}
+

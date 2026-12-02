@@ -115,8 +115,7 @@ P = [
  (3, 'Weather lookup app',
   'The user enters a city; jQuery sends an AJAX request to /api/weather?city=..., and the server calls the OpenWeatherMap API '
   '(units=metric) and returns the temperature and description. The API key is read from the OPENWEATHER_API_KEY environment variable, '
-  'so it never appears in front-end code. Note: the outputs below come from the built-in sample-data fallback '
-  '(shown as "Source: sample data"). With the key set, the same code returns live data.',
+  'so it never appears in front-end code. The outputs below are live OpenWeatherMap data (shown as "Source: OpenWeatherMap"), so the values change over time.',
   ['p3/app.js', 'p3/public/index.html'], 'p3',
   [('p3_empty', 'Browser output: empty input shows a prompt.'),
    ('p3_london', 'Browser output: weather for London.'),
