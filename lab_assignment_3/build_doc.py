@@ -1,3 +1,4 @@
+import datetime
 import os
 from docx import Document
 from docx.enum.section import WD_SECTION
@@ -227,5 +228,15 @@ for n, title, task, approach, files, out, shots in problems:
     label('Output')
     code(read('out/%s.txt' % out))
     screenshots(shots)
+
+props = doc.core_properties
+props.author = 'Hafiz Muhammad Ibrahim Ali'
+props.last_modified_by = 'Hafiz Muhammad Ibrahim Ali'
+props.title = 'Lab Assignment 3 - Web Technologies'
+props.subject = 'Web Technologies'
+props.comments = ''
+props.keywords = ''
+props.revision = 1
+props.created = props.modified = datetime.datetime.now()
 
 doc.save(os.path.join(R, 'Lab_Assignment_3_Solutions.docx'))
