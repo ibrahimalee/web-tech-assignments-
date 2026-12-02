@@ -9,19 +9,18 @@ const products = [
   { id: 5, name: 'Desk', category: 'furniture' }
 ];
 
-// GET /search?term=desk&category=furniture  (both parameters optional)
 app.get('/search', (req, res) => {
   const term = (req.query.term || '').toLowerCase();
   const category = (req.query.category || '').toLowerCase();
 
   const results = products.filter(p =>
-    p.name.toLowerCase().includes(term) &&
-    (!category || p.category === category));
+    p.name.toLowerCase().includes(term) && (category === '' || p.category === category)
+  );
 
   if (results.length === 0) {
-    return res.status(404).json({ message: 'No products found', results: [] });
+    return res.status(404).json({ message: 'No products found' });
   }
-  res.json({ count: results.length, results });
+  res.json(results);
 });
 
 app.listen(3006, () => console.log('Problem 6 running on http://localhost:3006'));

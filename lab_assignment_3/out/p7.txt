@@ -1,18 +1,6 @@
 $ curl -s localhost:3007/
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>Home</title></head><body><nav>
-  <a href="/">Home</a> |
-  <a href="/about">About</a> |
-  <a href="/services">Services</a>
-</nav><hr><h1>Home</h1><p>Welcome to our website.</p></body></html>
+<a href="/">Home</a> | <a href="/about">About</a> | <a href="/services">Services</a><hr><h1>Home</h1><p>Welcome to our website.</p>
 $ curl -s localhost:3007/about
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>About</title></head><body><nav>
-  <a href="/">Home</a> |
-  <a href="/about">About</a> |
-  <a href="/services">Services</a>
-</nav><hr><h1>About</h1><p>We are a small web development company.</p></body></html>
+<a href="/">Home</a> | <a href="/about">About</a> | <a href="/services">Services</a><hr><h1>About</h1><p>We are a small web development company.</p>
 $ curl -s localhost:3007/services
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>Services</title></head><body><nav>
-  <a href="/">Home</a> |
-  <a href="/about">About</a> |
-  <a href="/services">Services</a>
-</nav><hr><h1>Services</h1><ul><li>Web design</li><li>Web development</li><li>Hosting</li></ul></body></html>
+<a href="/">Home</a> | <a href="/about">About</a> | <a href="/services">Services</a><hr><h1>Services</h1><ul><li>Web design</li><li>Web development</li><li>Hosting</li></ul>

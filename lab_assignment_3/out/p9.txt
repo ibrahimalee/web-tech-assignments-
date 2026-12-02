@@ -1,18 +1,18 @@
-$ curl -s -c /tmp/cj9.txt -b /tmp/cj9.txt -X POST localhost:3009/cart/add -d 'item=Apple'
+$ curl -s -c /tmp/cart.txt -b /tmp/cart.txt -X POST localhost:3009/cart/add -d 'item=Apple'
 {"message":"Item added","cart":["Apple"]}
-$ curl -s -c /tmp/cj9.txt -b /tmp/cj9.txt -X POST localhost:3009/cart/add -d 'item=Bread'
+$ curl -s -c /tmp/cart.txt -b /tmp/cart.txt -X POST localhost:3009/cart/add -d 'item=Bread'
 {"message":"Item added","cart":["Apple","Bread"]}
-$ curl -s -c /tmp/cj9.txt -b /tmp/cj9.txt localhost:3009/cart
+$ curl -s -c /tmp/cart.txt -b /tmp/cart.txt localhost:3009/cart
 {"cart":["Apple","Bread"]}
 $ curl -s localhost:3009/cart
 {"cart":[]}
-$ curl -s -c /tmp/cj9.txt -b /tmp/cj9.txt -X POST localhost:3009/cart/clear
+$ curl -s -c /tmp/cart.txt -b /tmp/cart.txt -X POST localhost:3009/cart/clear
 {"message":"Cart cleared","cart":[]}
-$ curl -s -c /tmp/cj9.txt -b /tmp/cj9.txt -X POST localhost:3009/cart/add -d 'item=Milk'
+$ curl -s -c /tmp/cart.txt -b /tmp/cart.txt -X POST localhost:3009/cart/add -d 'item=Milk'
 {"message":"Item added","cart":["Milk"]}
-$ curl -s -c /tmp/cj9.txt -b /tmp/cj9.txt localhost:3009/cart
+$ curl -s -c /tmp/cart.txt -b /tmp/cart.txt localhost:3009/cart
 {"cart":["Milk"]}
-$ curl -s -c /tmp/cj9.txt -b /tmp/cj9.txt -X POST localhost:3009/logout
+$ curl -s -c /tmp/cart.txt -b /tmp/cart.txt -X POST localhost:3009/logout
 {"message":"Session destroyed"}
-$ curl -s -c /tmp/cj9.txt -b /tmp/cj9.txt localhost:3009/cart
+$ curl -s -c /tmp/cart.txt -b /tmp/cart.txt localhost:3009/cart
 {"cart":[]}

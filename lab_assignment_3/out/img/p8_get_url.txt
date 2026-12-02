@@ -1,1 +1,1 @@
-http://localhost:3008/register-get/submit?name=Ali+Khan&email=ali%40mail.com&password=secret
+http://localhost:3008/register-get/result?name=Ali+Khan&email=ali%40mail.com&password=secret

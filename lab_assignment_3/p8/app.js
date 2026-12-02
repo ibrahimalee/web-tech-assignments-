@@ -1,23 +1,28 @@
 const express = require('express');
 const app = express();
-
-// Middleware that parses URL-encoded form bodies (needed for POST)
 app.use(express.urlencoded({ extended: false }));
 
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const show = (how, data) => `<h2>Received via ${how}</h2><ul>
-<li>Name: ${esc(data.name)}</li><li>Email: ${esc(data.email)}</li></ul>`;
+const form = (method, action) => `<form method="${method}" action="${action}">
+  Name: <input name="name"><br>
+  Email: <input name="email"><br>
+  Password: <input type="password" name="password"><br>
+  <button>Register</button>
+</form>`;
 
-// ---- Version 1: GET submission (data appears in the URL / req.query) ----
-app.get('/register-get', (req, res) => res.send(`<form method="GET" action="/register-get/submit">
-Name: <input name="name"><br>Email: <input name="email"><br>Password: <input type="password" name="password"><br>
-<button>Register</button></form>`));
-app.get('/register-get/submit', (req, res) => res.send(show('GET', req.query)));
+app.get('/register-get', (req, res) => {
+  res.send('<h2>Register (GET)</h2>' + form('GET', '/register-get/result'));
+});
 
-// ---- Version 2: POST submission (data is in the body / req.body) ----
-app.get('/register', (req, res) => res.send(`<form method="POST" action="/register">
-Name: <input name="name"><br>Email: <input name="email"><br>Password: <input type="password" name="password"><br>
-<button>Register</button></form>`));
-app.post('/register', (req, res) => res.send(show('POST', req.body)));
+app.get('/register-get/result', (req, res) => {
+  res.send('<h2>Received using GET</h2>Name: ' + req.query.name + '<br>Email: ' + req.query.email);
+});
+
+app.get('/register', (req, res) => {
+  res.send('<h2>Register (POST)</h2>' + form('POST', '/register'));
+});
+
+app.post('/register', (req, res) => {
+  res.send('<h2>Received using POST</h2>Name: ' + req.body.name + '<br>Email: ' + req.body.email);
+});
 
 app.listen(3008, () => console.log('Problem 8 running on http://localhost:3008'));

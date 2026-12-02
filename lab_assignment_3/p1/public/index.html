@@ -2,65 +2,62 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Product Upload</title>
+  <title>Upload Product</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 480px; margin: 30px auto; }
-    label { display: block; margin-top: 12px; font-weight: bold; }
+    body { font-family: Arial, sans-serif; max-width: 450px; margin: 30px auto; }
     input, textarea { width: 100%; padding: 6px; box-sizing: border-box; }
-    .error { color: #c00; font-size: 0.9em; }
-    #result { margin-top: 15px; padding: 10px; display: none; }
-    .ok { background: #e6f7e6; border: 1px solid #5a5; }
-    .bad { background: #fde8e8; border: 1px solid #c55; }
+    .error { color: red; font-size: 14px; }
+    #result { margin-top: 15px; font-weight: bold; }
   </style>
 </head>
 <body>
   <h2>Upload Product</h2>
-  <form id="productForm" novalidate>
-    <label>Name</label>
-    <input type="text" id="name"><span class="error" id="nameErr"></span>
-    <label>Price</label>
-    <input type="text" id="price"><span class="error" id="priceErr"></span>
-    <label>Description</label>
-    <textarea id="description" rows="4"></textarea><span class="error" id="descErr"></span>
-    <br><br><button type="submit">Upload</button>
+  <form id="productForm">
+    <p>Name<br><input type="text" id="name"><span class="error" id="nameError"></span></p>
+    <p>Price<br><input type="text" id="price"><span class="error" id="priceError"></span></p>
+    <p>Description<br><textarea id="description" rows="4"></textarea><span class="error" id="descError"></span></p>
+    <button type="submit">Upload</button>
   </form>
   <div id="result"></div>
 
-  <script src="/jquery.js"></script>
+  <script src="/lib/jquery.min.js"></script>
   <script>
-    $(function () {
-      $('#productForm').on('submit', function (e) {
-        e.preventDefault();
-        $('.error').text('');
-        $('#result').hide();
+    $('#productForm').submit(function (e) {
+      e.preventDefault();
+      $('.error').text('');
+      $('#result').text('');
 
-        const name = $('#name').val().trim();
-        const price = $('#price').val().trim();
-        const description = $('#description').val().trim();
-        let valid = true;
+      var name = $('#name').val().trim();
+      var price = $('#price').val().trim();
+      var description = $('#description').val().trim();
+      var valid = true;
 
-        if (!name) { $('#nameErr').text('Name is required'); valid = false; }
-        if (price === '' || isNaN(price) || Number(price) <= 0) {
-          $('#priceErr').text('Price must be a positive number'); valid = false;
+      if (name === '') {
+        $('#nameError').text('Name is required');
+        valid = false;
+      }
+      if (price === '' || isNaN(price) || Number(price) <= 0) {
+        $('#priceError').text('Price must be a positive number');
+        valid = false;
+      }
+      if (description === '') {
+        $('#descError').text('Description is required');
+        valid = false;
+      }
+      if (!valid) return;
+
+      $.ajax({
+        url: '/api/products',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ name: name, price: price, description: description }),
+        success: function (data) {
+          $('#result').text(data.message + ': ' + data.product.name + ' ($' + data.product.price + ')');
+          $('#productForm')[0].reset();
+        },
+        error: function () {
+          $('#result').text('Server rejected the product');
         }
-        if (!description) { $('#descErr').text('Description is required'); valid = false; }
-        if (!valid) return;
-
-        $.ajax({
-          url: '/api/products',
-          method: 'POST',
-          contentType: 'application/json',
-          data: JSON.stringify({ name: name, price: price, description: description }),
-          success: function (res) {
-            $('#result').attr('class', 'ok').show()
-              .text(res.message + ': ' + res.product.name + ' ($' + res.product.price + ')');
-            $('#productForm')[0].reset();
-          },
-          error: function (xhr) {
-            $('#result').attr('class', 'bad').show()
-              .text((xhr.responseJSON && xhr.responseJSON.errors || ['Server error']).join(', '));
-          }
-        });
       });
     });
   </script>

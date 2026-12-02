@@ -12,8 +12,10 @@ const posts = [
 ];
 
 app.use(express.static(path.join(__dirname, 'public')));
-app.get('/jquery.js', (req, res) =>
-  res.sendFile(path.join(__dirname, '..', 'node_modules/jquery/dist/jquery.min.js')));
-app.get('/api/posts', (req, res) => res.json(posts));
+app.use('/lib', express.static(path.join(__dirname, '../node_modules/jquery/dist')));
+
+app.get('/api/posts', (req, res) => {
+  res.json(posts);
+});
 
 app.listen(3002, () => console.log('Problem 2 running on http://localhost:3002'));

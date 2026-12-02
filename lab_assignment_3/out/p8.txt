@@ -1,8 +1,6 @@
-$ curl -s -G localhost:3008/register-get/submit --data-urlencode 'name=Ali Khan' --data-urlencode 'email=ali@mail.com' --data-urlencode 'password=secret' -w '\nURL used: %{url_effective}\n'
-<h2>Received via GET</h2><ul>
-<li>Name: Ali Khan</li><li>Email: ali@mail.com</li></ul>
-URL used: http://localhost:3008/register-get/submit?name=Ali+Khan&email=ali%40mail.com&password=secret
+$ curl -s -G localhost:3008/register-get/result --data-urlencode 'name=Ali Khan' --data-urlencode 'email=ali@mail.com' --data-urlencode 'password=secret' -w '\nURL used: %{url_effective}\n'
+<h2>Received using GET</h2>Name: Ali Khan<br>Email: ali@mail.com
+URL used: http://localhost:3008/register-get/result?name=Ali+Khan&email=ali%40mail.com&password=secret
 
 $ curl -s -X POST localhost:3008/register -d 'name=Ali Khan&email=ali@mail.com&password=secret'
-<h2>Received via POST</h2><ul>
-<li>Name: Ali Khan</li><li>Email: ali@mail.com</li></ul>
+<h2>Received using POST</h2>Name: Ali Khan<br>Email: ali@mail.com

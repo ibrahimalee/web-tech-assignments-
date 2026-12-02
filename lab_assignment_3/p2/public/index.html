@@ -6,38 +6,37 @@
   <style>
     body { font-family: Arial, sans-serif; max-width: 600px; margin: 30px auto; }
     #search { width: 100%; padding: 8px; box-sizing: border-box; }
-    .post { border-bottom: 1px solid #ddd; padding: 10px 0; }
-    .post h3 { margin: 0 0 4px; }
-    #none { color: #c00; display: none; }
+    .post { border-bottom: 1px solid #ccc; padding: 8px 0; }
+    #noResult { color: red; display: none; }
   </style>
 </head>
 <body>
   <h2>Posts</h2>
-  <input type="text" id="search" placeholder="Search posts by title...">
-  <p id="none">No posts match your search.</p>
+  <input type="text" id="search" placeholder="Search posts by title">
+  <p id="noResult">No posts found.</p>
   <div id="posts"></div>
 
-  <script src="/jquery.js"></script>
+  <script src="/lib/jquery.min.js"></script>
   <script>
-    $(function () {
-      $.getJSON('/api/posts', function (posts) {
-        $.each(posts, function (i, p) {
-          $('#posts').append(
-            $('<div class="post">').append($('<h3>').text(p.title), $('<p>').text(p.body))
-          );
-        });
+    $.get('/api/posts', function (posts) {
+      posts.forEach(function (post) {
+        $('#posts').append('<div class="post"><h3>' + post.title + '</h3><p>' + post.body + '</p></div>');
       });
+    });
 
-      $('#search').on('keyup input', function () {
-        const term = $(this).val().toLowerCase();
-        let shown = 0;
-        $('.post').each(function () {
-          const match = $(this).find('h3').text().toLowerCase().indexOf(term) !== -1;
-          $(this).toggle(match);
-          if (match) shown++;
-        });
-        $('#none').toggle(shown === 0);
+    $('#search').on('input', function () {
+      var term = $(this).val().toLowerCase();
+      var found = 0;
+      $('.post').each(function () {
+        var title = $(this).find('h3').text().toLowerCase();
+        if (title.includes(term)) {
+          $(this).show();
+          found++;
+        } else {
+          $(this).hide();
+        }
       });
+      $('#noResult').toggle(found === 0);
     });
   </script>
 </body>

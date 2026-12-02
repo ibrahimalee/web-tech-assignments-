@@ -1,12 +1,8 @@
 $ curl -s 'localhost:3003/api/weather?city=London'
-{"city":"London","temp":11.86,"description":"moderate rain","source":"OpenWeatherMap"}
-
+{"city":"London","temp":11.38,"description":"heavy intensity rain"}
 $ curl -s 'localhost:3003/api/weather?city=Karachi'
-{"city":"Karachi","temp":20.9,"description":"haze","source":"OpenWeatherMap"}
-
+{"city":"Karachi","temp":20.9,"description":"haze"}
 $ curl -s 'localhost:3003/api/weather?city=Notacity123'
 {"error":"city not found"}
-
 $ curl -s 'localhost:3003/api/weather'
 {"error":"City is required"}
-

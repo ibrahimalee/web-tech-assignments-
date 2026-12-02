@@ -3,7 +3,7 @@ HTTP/1.1 201 Created
 {"message":"Product uploaded","product":{"id":1,"name":"Mouse","price":25.5,"description":"Wireless mouse"}}
 $ curl -s -i -X POST localhost:3001/api/products -H "Content-Type: application/json" -d '{"name":"Mouse","price":"-5","description":"Wireless mouse"}' | sed -n '1p;$p'
 HTTP/1.1 400 Bad Request
-{"errors":["Price must be a positive number"]}
+{"error":"Invalid product data"}
 $ curl -s -i -X POST localhost:3001/api/products -H "Content-Type: application/json" -d '{"name":"","price":"abc","description":""}' | sed -n '1p;$p'
 HTTP/1.1 400 Bad Request
-{"errors":["Name is required","Description is required","Price must be a positive number"]}
+{"error":"Invalid product data"}

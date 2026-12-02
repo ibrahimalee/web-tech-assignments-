@@ -1,13 +1,13 @@
 $ curl -s -i localhost:3010/admin/reports | sed -n '1p;$p'
 HTTP/1.1 401 Unauthorized
 {"error":"401 Unauthorized - please log in"}
-$ curl -s -c /tmp/cg.txt -b /tmp/cg.txt -X POST localhost:3010/login -H "Content-Type: application/json" -d '{"username":"guest1","role":"guest"}'
+$ curl -s -c /tmp/guest.txt -b /tmp/guest.txt -X POST localhost:3010/login -H "Content-Type: application/json" -d '{"username":"guest1","role":"guest"}'
 {"message":"Logged in","user":{"username":"guest1","role":"guest"}}
-$ curl -s -i -b /tmp/cg.txt localhost:3010/admin/reports | sed -n '1p;$p'
+$ curl -s -i -b /tmp/guest.txt localhost:3010/admin/reports | sed -n '1p;$p'
 HTTP/1.1 403 Forbidden
 {"error":"403 Forbidden - admins only"}
-$ curl -s -c /tmp/ca.txt -b /tmp/ca.txt -X POST localhost:3010/login -H "Content-Type: application/json" -d '{"username":"boss","role":"admin"}'
+$ curl -s -c /tmp/admin.txt -b /tmp/admin.txt -X POST localhost:3010/login -H "Content-Type: application/json" -d '{"username":"boss","role":"admin"}'
 {"message":"Logged in","user":{"username":"boss","role":"admin"}}
-$ curl -s -i -b /tmp/ca.txt localhost:3010/admin/reports | sed -n '1p;$p'
+$ curl -s -i -b /tmp/admin.txt localhost:3010/admin/reports | sed -n '1p;$p'
 HTTP/1.1 200 OK
 {"reports":["Sales Q1","Sales Q2","User growth"],"viewedBy":"boss"}

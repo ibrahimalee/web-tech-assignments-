@@ -5,19 +5,14 @@ const products = [];
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
-app.get('/jquery.js', (req, res) =>
-  res.sendFile(path.join(__dirname, '..', 'node_modules/jquery/dist/jquery.min.js')));
+app.use('/lib', express.static(path.join(__dirname, '../node_modules/jquery/dist')));
 
-// Server-side validation (never trust the client alone)
 app.post('/api/products', (req, res) => {
   const { name, price, description } = req.body;
-  const errors = [];
-  if (!name || !String(name).trim()) errors.push('Name is required');
-  if (!description || !String(description).trim()) errors.push('Description is required');
-  if (price === undefined || price === '' || isNaN(price) || Number(price) <= 0)
-    errors.push('Price must be a positive number');
-  if (errors.length) return res.status(400).json({ errors });
-  const product = { id: products.length + 1, name: name.trim(), price: Number(price), description: description.trim() };
+  if (!name || !description || isNaN(price) || Number(price) <= 0) {
+    return res.status(400).json({ error: 'Invalid product data' });
+  }
+  const product = { id: products.length + 1, name, price: Number(price), description };
   products.push(product);
   res.status(201).json({ message: 'Product uploaded', product });
 });

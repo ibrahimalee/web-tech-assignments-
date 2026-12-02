@@ -10,10 +10,10 @@ HTTP/1.1 201 Created
 {"id":4,"name":"Keyboard","price":45}
 $ curl -s -i -X POST localhost:3005/products -H "Content-Type: application/json" -d '{"name":"Bad","price":-1}' | sed -n '1p;$p'
 HTTP/1.1 400 Bad Request
-{"error":"price must be a positive number"}
+{"error":"Name and a positive price are required"}
 $ curl -s -X PUT localhost:3005/products/2 -H "Content-Type: application/json" -d '{"name":"Smartphone","price":649}'
 {"id":2,"name":"Smartphone","price":649}
 $ curl -s -X DELETE localhost:3005/products/1
-{"message":"Deleted","product":{"id":1,"name":"Laptop","price":999.99}}
+{"message":"Product deleted","product":{"id":1,"name":"Laptop","price":999.99}}
 $ curl -s localhost:3005/products
 [{"id":2,"name":"Smartphone","price":649},{"id":3,"name":"Headphones","price":79},{"id":4,"name":"Keyboard","price":45}]
