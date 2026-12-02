@@ -31,8 +31,22 @@ set_runs(cp[13], ['Web Application Development Using Node.js, Express, jQuery an
 
 doc.add_section(WD_SECTION.NEW_PAGE)
 sec = doc.sections[-1]
-for pb in sec._sectPr.findall(qn('w:pgBorders')):
-    sec._sectPr.remove(pb)
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
+sec.footer.is_linked_to_previous = False
+fp = sec.footer.paragraphs[0]
+fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+for kind, txt in (('begin', None), (None, 'PAGE'), ('end', None)):
+    run = fp.add_run()
+    run.font.size = Pt(9)
+    if kind:
+        el = OxmlElement('w:fldChar')
+        el.set(qn('w:fldCharType'), kind)
+    else:
+        el = OxmlElement('w:instrText')
+        el.set(qn('xml:space'), 'preserve')
+        el.text = txt
+    run._r.append(el)
 sec.left_margin = sec.right_margin = Inches(1)
 sec.top_margin = sec.bottom_margin = Inches(1)
 
