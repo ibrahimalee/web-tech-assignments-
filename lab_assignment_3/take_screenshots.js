@@ -5,7 +5,11 @@ const D = __dirname + '/out/img/';
 (async () => {
   const b = await chromium.launch();
   const ctx = async (w = 640, h = 360) => (await b.newContext({ viewport: { width: w, height: h } })).newPage();
-  const snap = (p, n) => p.screenshot({ path: D + n + '.png' });
+  const snap = async (p, n) => {
+    // Chrome's raw JSON view is small: zoom it so it stays readable in the report
+    await p.evaluate(() => { if (document.contentType === 'application/json') document.body.style.zoom = '1.7'; });
+    await p.screenshot({ path: D + n + '.png' });
+  };
   const post = (p, url, body, json) => p.evaluate(([u, bd, j]) => fetch(u, { method: 'POST',
     headers: { 'Content-Type': j ? 'application/json' : 'application/x-www-form-urlencoded' }, body: bd }), [url, body, json]);
   let p;

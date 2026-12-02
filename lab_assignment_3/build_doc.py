@@ -28,27 +28,64 @@ doc.add_section(WD_SECTION.NEW_PAGE)
 last = doc.sections[-1]._sectPr
 for pb in last.findall(qn('w:pgBorders')): last.remove(pb)
 doc.styles['Normal'].font.name = 'Calibri'
-doc.styles['Normal'].font.size = Pt(11)
+doc.styles['Normal'].font.size = Pt(10)
+doc.styles['Normal'].paragraph_format.space_after = Pt(3)
+for sec_ in [doc.sections[-1]]:
+    sec_.left_margin = sec_.right_margin = Inches(0.6)
+    sec_.top_margin = sec_.bottom_margin = Inches(0.55)
+for hn, sz in (('Heading 1', 14), ('Title', 22)):
+    st = doc.styles[hn]; st.font.size = Pt(sz)
+    st.paragraph_format.space_before = Pt(8); st.paragraph_format.space_after = Pt(3)
+from PIL import Image, ImageChops
 
-def para(text): doc.add_paragraph(text)
+def para(text):
+    p = doc.add_paragraph(text); p.paragraph_format.space_after = Pt(2)
 def code(text):
     for line in text.rstrip('\n').split('\n'):
         p = doc.add_paragraph()
         p.paragraph_format.space_after = Pt(0)
         r = p.add_run(line if line else ' ')
-        r.font.name = 'Courier New'; r.font.size = Pt(8.5)
+        r.font.name = 'Courier New'; r.font.size = Pt(7)
         r._element.rPr.rFonts.set(qn('w:eastAsia'), 'Courier New')
 def read(path): return open(os.path.join(R, path), encoding='utf-8').read()
 def files(*paths):
     for p in paths:
-        doc.add_paragraph().add_run('File: ' + p).bold = True
+        label('File: ' + p)
         code(read(p))
 def output(name):
-    doc.add_paragraph().add_run('Output').bold = True
+    label('Server output (curl)')
     code(read('out/' + name + '.txt'))
-def shot(name, caption):
-    doc.add_picture(os.path.join(R, 'out/img', name + '.png'), width=Inches(4.6))
-    c = doc.add_paragraph(caption); c.runs[0].italic = True
+def crop(name):
+    src = os.path.join(R, 'out/img', name + '.png')
+    dst = os.path.join(R, 'out/crop', name + '.png')
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    im = Image.open(src).convert('RGB')
+    bbox = ImageChops.difference(im, Image.new('RGB', im.size, (255, 255, 255))).getbbox() or (0, 0) + im.size
+    pad = 12
+    bbox = (max(bbox[0] - pad, 0), max(bbox[1] - pad, 0), min(bbox[2] + pad, im.width), min(bbox[3] + pad, im.height))
+    im.crop(bbox).save(dst)
+    return dst, bbox[2] - bbox[0]
+
+def shots_grid(items):
+    prepared = [(crop(n), c) for n, c in items]
+    i = 0
+    while i < len(prepared):
+        wide = prepared[i][0][1] > 420
+        per = 2 if wide else 3
+        row = prepared[i:i + per]; i += len(row)
+        t = doc.add_table(rows=1, cols=per)
+        for cell, ((path, w), cap) in zip(t.rows[0].cells, row):
+            width = Inches(3.4 if per == 2 else 2.25)
+            cp_ = cell.paragraphs[0]; cp_.alignment = 0
+            cp_.add_run().add_picture(path, width=min(width, Inches(w / 100)))
+            cp_.paragraph_format.space_after = Pt(0)
+            cc = cell.add_paragraph(cap); cc.paragraph_format.space_after = Pt(2)
+            cc.runs[0].italic = True; cc.runs[0].font.size = Pt(7.5)
+        doc.add_paragraph().paragraph_format.space_after = Pt(0)
+
+def label(text):
+    p = doc.add_paragraph(); r = p.add_run(text); r.bold = True; r.font.size = Pt(9)
+    p.paragraph_format.space_before = Pt(3); p.paragraph_format.space_after = Pt(1)
 
 doc.add_heading('Lab Assignment 3 - Solutions', 0)
 para('CLO-4: Implement functional web applications using appropriate front-end and back-end technologies.')
@@ -149,14 +186,9 @@ P = [
 ]
 for n, title, expl, fl, out, shots in P:
     doc.add_heading('Problem %d: %s' % (n, title), 1)
-    doc.add_heading('Explanation', 2); para(expl)
-    doc.add_heading('Code', 2); files(*fl)
-    doc.add_heading('Output', 2)
-    if os.path.exists(os.path.join(R, 'out', out + '.txt')) and n not in (1, 2):
-        output(out)
-    if n in (1, 2):
-        doc.add_paragraph().add_run('Server responses (curl)' if n == 1 else 'Server response (curl) for GET /api/posts').bold = True
-        code(read('out/%s.txt' % out))
-    for s, c in shots: shot(s, c)
+    label('Explanation'); para(expl)
+    label('Code'); files(*fl)
+    label('Output'); output(out)
+    shots_grid(shots)
 
 doc.save(os.path.join(R, 'Lab_Assignment_3_Solutions.docx'))
