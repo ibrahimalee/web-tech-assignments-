@@ -31,8 +31,8 @@ doc.styles['Normal'].font.name = 'Calibri'
 doc.styles['Normal'].font.size = Pt(10)
 doc.styles['Normal'].paragraph_format.space_after = Pt(3)
 for sec_ in [doc.sections[-1]]:
-    sec_.left_margin = sec_.right_margin = Inches(0.6)
-    sec_.top_margin = sec_.bottom_margin = Inches(0.55)
+    sec_.left_margin = sec_.right_margin = Inches(1)
+    sec_.top_margin = sec_.bottom_margin = Inches(1)
 for hn, sz in (('Heading 1', 14), ('Title', 22)):
     st = doc.styles[hn]; st.font.size = Pt(sz)
     st.paragraph_format.space_before = Pt(8); st.paragraph_format.space_after = Pt(3)
@@ -41,11 +41,11 @@ from PIL import Image, ImageChops
 def para(text):
     p = doc.add_paragraph(text); p.paragraph_format.space_after = Pt(2)
 def code(text):
-    for line in text.rstrip('\n').split('\n'):
+    for line in [l for l in text.rstrip('\n').split('\n') if l.strip()]:
         p = doc.add_paragraph()
         p.paragraph_format.space_after = Pt(0)
         r = p.add_run(line if line else ' ')
-        r.font.name = 'Courier New'; r.font.size = Pt(7)
+        r.font.name = 'Courier New'; r.font.size = Pt(6.5)
         r._element.rPr.rFonts.set(qn('w:eastAsia'), 'Courier New')
 def read(path): return open(os.path.join(R, path), encoding='utf-8').read()
 def files(*paths):
@@ -75,7 +75,7 @@ def shots_grid(items):
         row = prepared[i:i + per]; i += len(row)
         t = doc.add_table(rows=1, cols=per)
         for cell, ((path, w), cap) in zip(t.rows[0].cells, row):
-            width = Inches(3.4 if per == 2 else 2.25)
+            width = Inches(3.2 if per == 2 else 2.1)
             cp_ = cell.paragraphs[0]; cp_.alignment = 0
             cp_.add_run().add_picture(path, width=min(width, Inches(w / 100)))
             cp_.paragraph_format.space_after = Pt(0)
@@ -85,7 +85,7 @@ def shots_grid(items):
 
 def label(text):
     p = doc.add_paragraph(); r = p.add_run(text); r.bold = True; r.font.size = Pt(9)
-    p.paragraph_format.space_before = Pt(3); p.paragraph_format.space_after = Pt(1)
+    p.paragraph_format.space_before = Pt(3); p.paragraph_format.space_after = Pt(1); p.paragraph_format.keep_with_next = True
 
 doc.add_heading('Lab Assignment 3 - Solutions', 0)
 para('CLO-4: Implement functional web applications using appropriate front-end and back-end technologies.')
@@ -102,7 +102,6 @@ P = [
   ['p1/app.js', 'p1/public/index.html'], 'p1',
   [('p1_empty', 'Browser output: submitting the empty form shows all three errors.'),
    ('p1_invalid', 'Browser output: price -5 is rejected (positive number required).'),
-   ('p1_nan', 'Browser output: price "abc" is rejected (must be a number).'),
    ('p1_valid', 'Browser output: valid product uploaded through AJAX.')]),
  (2, 'Filterable posts list',
   'The page loads posts from GET /api/posts with $.getJSON and renders them. A keyup/input handler on the search box '
@@ -165,7 +164,6 @@ P = [
    ('p9_persists', 'Browser output: the cart persists on a later request (page reloaded).'),
    ('p9_other_session', 'Browser output: a different browser session has its own empty cart.'),
    ('p9_cleared', 'Browser output: GET /cart after POST /cart/clear.'),
-   ('p9_milk', 'Browser output: Milk added after clearing.'),
    ('p9_destroyed', 'Browser output: GET /cart after req.session.destroy() (cart reset).')]),
  (10, 'Role-based middleware',
   'Login stores req.session.user = { username, role } where role is "admin" or "guest". The requireAdmin middleware returns 401 if nobody '
@@ -180,8 +178,7 @@ P = [
   'It is applied only to /search; the home route is unaffected. The output shows requests 1-5 succeeding, 6-8 blocked, and access restored after 10 seconds.',
   ['p11/app.js'], 'p11',
   [('p11_request5', 'Browser output: 5th request to /search within 10 seconds (allowed).'),
-   ('p11_request6', 'Browser output: 6th request within 10 seconds (429 Too Many Requests).'),
-   ('p11_home_ok', 'Browser output: the home route is not rate limited.')]),
+   ('p11_request6', 'Browser output: 6th request within 10 seconds (429 Too Many Requests).')]),
 ]
 for n, title, expl, fl, out, shots in P:
     doc.add_heading('Problem %d: %s' % (n, title), 1)
