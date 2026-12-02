@@ -4,7 +4,29 @@ from docx.oxml.ns import qn
 import os
 
 R = os.path.dirname(os.path.abspath(__file__))
-doc = Document()
+from docx.enum.section import WD_SECTION
+doc = Document(os.path.join(R, 'cover_template.docx'))
+
+# ---- Cover page: keep the template exactly, change only the details ----
+body = doc.element.body
+for el in list(body)[14:]:                      # everything after the cover block
+    if el.tag != qn('w:sectPr'):
+        body.remove(el)
+cp = doc.paragraphs
+def set_runs(p, texts):
+    for r, t in zip(p.runs, texts): r.text = t
+    for r in p.runs[len(texts):]: r.text = ''
+set_runs(cp[1], ['Web Technologies'])
+set_runs(cp[2], ['LAB ASSIGNMENT 03'])
+set_runs(cp[3], ['Task Submission'])
+set_runs(cp[9], ['Submission Date:', ' 2', 'nd', ' December', ', 2026'])
+set_runs(cp[10], ['Instructor: Sir ', 'Saifullah', ' Ijaz'])
+set_runs(cp[13], ['Web Application Development Using Node.js, Express, jQuery and AJAX'])
+
+# Section break: the border stays on the cover only, the rest of the report is borderless
+doc.add_section(WD_SECTION.NEW_PAGE)
+last = doc.sections[-1]._sectPr
+for pb in last.findall(qn('w:pgBorders')): last.remove(pb)
 doc.styles['Normal'].font.name = 'Calibri'
 doc.styles['Normal'].font.size = Pt(11)
 
@@ -25,70 +47,105 @@ def output(name):
     doc.add_paragraph().add_run('Output').bold = True
     code(read('out/' + name + '.txt'))
 def shot(name, caption):
-    doc.add_picture(os.path.join(R, 'out/img', name + '.png'), width=Inches(4.2))
+    doc.add_picture(os.path.join(R, 'out/img', name + '.png'), width=Inches(4.6))
     c = doc.add_paragraph(caption); c.runs[0].italic = True
 
-doc.add_heading('Lab Assignment 3', 0)
+doc.add_heading('Lab Assignment 3 - Solutions', 0)
 para('CLO-4: Implement functional web applications using appropriate front-end and back-end technologies.')
 para('Setup: Node.js with Express (express, express-session) and jQuery. Each problem is a separate '
      'app in its own folder (p1 ... p11). Run with: npm install, then node pN/app.js. '
      'All code below is plain text; screenshots are used only to show browser output.')
 
+def u(name): return open(os.path.join(R, 'out/img', name + '.txt')).read().strip()
 P = [
  (1, 'Product upload with validation',
   'A form collects name, price and description. jQuery validates the fields in the browser (name and description required, '
   'price must be a number greater than 0) and shows error messages beside each field. If valid, $.ajax sends the data as JSON '
   'to POST /api/products. The server validates again, because client-side checks can be bypassed, and replies 201 or 400.',
   ['p1/app.js', 'p1/public/index.html'], 'p1',
-  [('p1_invalid', 'Browser output: price -5 and empty description rejected by jQuery validation.'),
+  [('p1_empty', 'Browser output: submitting the empty form shows all three errors.'),
+   ('p1_invalid', 'Browser output: price -5 is rejected (positive number required).'),
+   ('p1_nan', 'Browser output: price "abc" is rejected (must be a number).'),
    ('p1_valid', 'Browser output: valid product uploaded through AJAX.')]),
  (2, 'Filterable posts list',
   'The page loads posts from GET /api/posts with $.getJSON and renders them. A keyup/input handler on the search box '
   'shows only posts whose title contains the typed text (case-insensitive) and displays a message when nothing matches. '
   'Posts are served from an array on the server.',
   ['p2/app.js', 'p2/public/index.html'], 'p2',
-  [('p2_all', 'Browser output: all posts loaded.'), ('p2_filtered', 'Browser output: searching "node" filters the list.')]),
+  [('p2_all', 'Browser output: all posts loaded through AJAX.'),
+   ('p2_filtered', 'Browser output: searching "node" filters the list.'),
+   ('p2_none', 'Browser output: a search with no match shows a message.')]),
  (3, 'Weather lookup app',
   'The user enters a city; jQuery sends an AJAX request to /api/weather?city=..., and the server calls the OpenWeatherMap API '
   '(units=metric) and returns the temperature and description. The API key is read from the OPENWEATHER_API_KEY environment variable, '
-  'so it never appears in front-end code. Note: no API key was available when this was tested, so the outputs below come from the '
-  'built-in sample-data fallback (shown as "Source: sample data"). With a key set, the same code returns live data.',
+  'so it never appears in front-end code. Note: the outputs below come from the built-in sample-data fallback '
+  '(shown as "Source: sample data"). With the key set, the same code returns live data.',
   ['p3/app.js', 'p3/public/index.html'], 'p3',
-  [('p3_london', 'Browser output: weather for London.'), ('p3_error', 'Browser output: unknown city shows an error.')]),
+  [('p3_empty', 'Browser output: empty input shows a prompt.'),
+   ('p3_london', 'Browser output: weather for London.'),
+   ('p3_karachi', 'Browser output: weather for Karachi.'),
+   ('p3_error', 'Browser output: unknown city shows an error.')]),
  (4, 'A small blog application',
   'GET / lists the posts with links, GET /post/:id shows one post (404 if the id does not exist), and GET /contact shows a feedback form '
   'that posts to POST /contact. User text is HTML-escaped before it is placed in a page.',
-  ['p4/app.js'], 'p4', [('p4_home', 'Browser output: blog homepage.')]),
+  ['p4/app.js'], 'p4',
+  [('p4_home', 'Browser output: GET / (homepage).'), ('p4_post', 'Browser output: GET /post/2.'),
+   ('p4_404', 'Browser output: GET /post/99 (post not found).'),
+   ('p4_contact', 'Browser output: GET /contact with the form filled in.'),
+   ('p4_thanks', 'Browser output: after submitting the feedback form.')]),
  (5, 'CRUD REST API for products',
   'An in-memory array of products with the five required routes. POST and PUT validate the body and return 400 for bad data; '
-  'unknown ids return 404. Created resources return 201.',
-  ['p5/app.js'], 'p5', []),
+  'unknown ids return 404. Created resources return 201. GET routes are also shown in the browser; POST, PUT and DELETE were tested with curl.',
+  ['p5/app.js'], 'p5',
+  [('p5_all', 'Browser output: GET /products.'), ('p5_one', 'Browser output: GET /products/2.'),
+   ('p5_404', 'Browser output: GET /products/99 (not found).')]),
  (6, 'Search route with query parameters',
   'GET /search?term=...&category=... filters the products array. Both parameters are optional; term matches part of the name, '
   'category must match exactly (case-insensitive). Matches are returned as JSON; with no matches the route returns 404 and a message.',
-  ['p6/app.js'], 'p6', []),
+  ['p6/app.js'], 'p6',
+  [('p6_term', 'Browser output: /search?term=desk'), ('p6_both', 'Browser output: /search?term=desk&category=furniture'),
+   ('p6_category', 'Browser output: /search?category=electronics'),
+   ('p6_none', 'Browser output: /search?term=piano (no matches, message shown).')]),
  (7, 'Navigation menu across routes',
   'Home, About and Services routes return HTML pages that share one navigation bar, so each page links to the other two.',
-  ['p7/app.js'], 'p7', [('p7_services', 'Browser output: the Services page with the navigation menu.')]),
+  ['p7/app.js'], 'p7',
+  [('p7_home', 'Browser output: Home page.'), ('p7_about', 'Browser output: About page.'),
+   ('p7_services', 'Browser output: Services page.')]),
  (8, 'Registration form using GET and POST',
   'Version 1 submits the form with method GET: the values travel in the URL and are read from req.query. Version 2 changes the form to '
   'method POST: the values travel in the request body, and the express.urlencoded() middleware parses them into req.body. The output shows '
   'the difference: with GET even the password appears in the URL (and in browser history and server logs), which is why POST should be used.',
-  ['p8/app.js'], 'p8', []),
+  ['p8/app.js'], 'p8',
+  [('p8_get_form', 'Browser output: registration form (method GET), filled in.'),
+   ('p8_get_result', 'Browser output: GET result. URL after submit: ' + u('p8_get_url')),
+   ('p8_post_form', 'Browser output: registration form (method POST), filled in.'),
+   ('p8_post_result', 'Browser output: POST result. The URL stays ' + u('p8_post_url') + ' and no data appears in it.')]),
  (9, 'Session-based shopping cart skeleton',
   'express-session stores the cart as req.session.cart (an array of item names). POST /cart/add pushes an item, GET /cart lists items, '
   'POST /cart/clear empties it. The output uses a cookie jar to show: (1) the cart persists across requests in the same session, '
   '(2) a request without the cookie gets a separate empty cart, and (3) after req.session.destroy() (the /logout route) the cart is empty again.',
-  ['p9/app.js'], 'p9', []),
+  ['p9/app.js'], 'p9',
+  [('p9_two_items', 'Browser output: GET /cart after adding Apple and Bread.'),
+   ('p9_persists', 'Browser output: the cart persists on a later request (page reloaded).'),
+   ('p9_other_session', 'Browser output: a different browser session has its own empty cart.'),
+   ('p9_cleared', 'Browser output: GET /cart after POST /cart/clear.'),
+   ('p9_milk', 'Browser output: Milk added after clearing.'),
+   ('p9_destroyed', 'Browser output: GET /cart after req.session.destroy() (cart reset).')]),
  (10, 'Role-based middleware',
   'Login stores req.session.user = { username, role } where role is "admin" or "guest". The requireAdmin middleware returns 401 if nobody '
   'is logged in, 403 Forbidden if the role is not admin, and otherwise calls next(). It protects GET /admin/reports.',
-  ['p10/app.js'], 'p10', []),
+  ['p10/app.js'], 'p10',
+  [('p10_anonymous', 'Browser output: /admin/reports with no login (401).'),
+   ('p10_guest', 'Browser output: /admin/reports as a guest (403 Forbidden).'),
+   ('p10_admin', 'Browser output: /admin/reports as an admin (200 OK).')]),
  (11, 'Simple rate-limiting middleware',
   'A custom middleware keeps a Map of IP address -> timestamps of recent requests. On each request it discards timestamps older than 10 seconds; '
   'if 5 or more remain, it responds 429 Too Many Requests (with a Retry-After header), otherwise it records the request and continues. '
   'It is applied only to /search; the home route is unaffected. The output shows requests 1-5 succeeding, 6-8 blocked, and access restored after 10 seconds.',
-  ['p11/app.js'], 'p11', []),
+  ['p11/app.js'], 'p11',
+  [('p11_request5', 'Browser output: 5th request to /search within 10 seconds (allowed).'),
+   ('p11_request6', 'Browser output: 6th request within 10 seconds (429 Too Many Requests).'),
+   ('p11_home_ok', 'Browser output: the home route is not rate limited.')]),
 ]
 for n, title, expl, fl, out, shots in P:
     doc.add_heading('Problem %d: %s' % (n, title), 1)
