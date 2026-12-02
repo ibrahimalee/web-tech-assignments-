@@ -1,0 +1,21 @@
+$ curl -s localhost:3004/
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>My Blog</title></head>
+<body><nav><a href="/">Home</a> | <a href="/contact">Contact</a></nav><hr><h1>My Blog</h1><ul><li><a href="/post/1">Welcome to My Blog</a></li><li><a href="/post/2">Learning Express</a></li><li><a href="/post/3">Why I Like JavaScript</a></li></ul></body></html>
+$ curl -s localhost:3004/post/2
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Learning Express</title></head>
+<body><nav><a href="/">Home</a> | <a href="/contact">Contact</a></nav><hr><h1>Learning Express</h1><p>Express makes routing in Node.js simple.</p><a href="/">Back</a></body></html>
+$ curl -s -o /dev/null -w 'HTTP %{http_code}\n' localhost:3004/post/99
+HTTP 404
+
+$ curl -s localhost:3004/contact
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Contact</title></head>
+<body><nav><a href="/">Home</a> | <a href="/contact">Contact</a></nav><hr><h1>Feedback</h1>
+<form method="POST" action="/contact">
+  <p><label>Name: <input name="name"></label></p>
+  <p><label>Email: <input type="email" name="email"></label></p>
+  <p><label>Message:<br><textarea name="message"></textarea></label></p>
+  <button type="submit">Send</button>
+</form></body></html>
+$ curl -s -X POST localhost:3004/contact -d 'name=Sara&email=s@x.com&message=Nice+blog'
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Thanks</title></head>
+<body><nav><a href="/">Home</a> | <a href="/contact">Contact</a></nav><hr><h1>Thank you, Sara!</h1><p>We received your feedback.</p></body></html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Product Upload</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 480px; margin: 30px auto; }
+    label { display: block; margin-top: 12px; font-weight: bold; }
+    input, textarea { width: 100%; padding: 6px; box-sizing: border-box; }
+    .error { color: #c00; font-size: 0.9em; }
+    #result { margin-top: 15px; padding: 10px; display: none; }
+    .ok { background: #e6f7e6; border: 1px solid #5a5; }
+    .bad { background: #fde8e8; border: 1px solid #c55; }
+  </style>
+</head>
+<body>
+  <h2>Upload Product</h2>
+  <form id="productForm" novalidate>
+    <label>Name</label>
+    <input type="text" id="name"><span class="error" id="nameErr"></span>
+    <label>Price</label>
+    <input type="text" id="price"><span class="error" id="priceErr"></span>
+    <label>Description</label>
+    <textarea id="description" rows="4"></textarea><span class="error" id="descErr"></span>
+    <br><br><button type="submit">Upload</button>
+  </form>
+  <div id="result"></div>
+
+  <script src="/jquery.js"></script>
+  <script>
+    $(function () {
+      $('#productForm').on('submit', function (e) {
+        e.preventDefault();
+        $('.error').text('');
+        $('#result').hide();
+
+        const name = $('#name').val().trim();
+        const price = $('#price').val().trim();
+        const description = $('#description').val().trim();
+        let valid = true;
+
+        if (!name) { $('#nameErr').text('Name is required'); valid = false; }
+        if (price === '' || isNaN(price) || Number(price) <= 0) {
+          $('#priceErr').text('Price must be a positive number'); valid = false;
+        }
+        if (!description) { $('#descErr').text('Description is required'); valid = false; }
+        if (!valid) return;
+
+        $.ajax({
+          url: '/api/products',
+          method: 'POST',
+          contentType: 'application/json',
+          data: JSON.stringify({ name: name, price: price, description: description }),
+          success: function (res) {
+            $('#result').attr('class', 'ok').show()
+              .text(res.message + ': ' + res.product.name + ' ($' + res.product.price + ')');
+            $('#productForm')[0].reset();
+          },
+          error: function (xhr) {
+            $('#result').attr('class', 'bad').show()
+              .text((xhr.responseJSON && xhr.responseJSON.errors || ['Server error']).join(', '));
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>

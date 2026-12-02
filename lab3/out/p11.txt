@@ -1,0 +1,33 @@
+$ curl -s -o /dev/null -w 'request 1 -> HTTP %{http_code}\n' 'localhost:3011/search?term=x'
+request 1 -> HTTP 200
+
+$ curl -s -o /dev/null -w 'request 2 -> HTTP %{http_code}\n' 'localhost:3011/search?term=x'
+request 2 -> HTTP 200
+
+$ curl -s -o /dev/null -w 'request 3 -> HTTP %{http_code}\n' 'localhost:3011/search?term=x'
+request 3 -> HTTP 200
+
+$ curl -s -o /dev/null -w 'request 4 -> HTTP %{http_code}\n' 'localhost:3011/search?term=x'
+request 4 -> HTTP 200
+
+$ curl -s -o /dev/null -w 'request 5 -> HTTP %{http_code}\n' 'localhost:3011/search?term=x'
+request 5 -> HTTP 200
+
+$ curl -s -o /dev/null -w 'request 6 -> HTTP %{http_code}\n' 'localhost:3011/search?term=x'
+request 6 -> HTTP 429
+
+$ curl -s -o /dev/null -w 'request 7 -> HTTP %{http_code}\n' 'localhost:3011/search?term=x'
+request 7 -> HTTP 429
+
+$ curl -s -o /dev/null -w 'request 8 -> HTTP %{http_code}\n' 'localhost:3011/search?term=x'
+request 8 -> HTTP 429
+
+$ curl -s -i 'localhost:3011/search' | sed -n '1p;/Retry-After/p;$p'
+HTTP/1.1 429 Too Many Requests
+Retry-After: 10
+{"error":"429 Too Many Requests","retryAfterSeconds":10}
+$ sleep 10; curl -s -o /dev/null -w 'after 10s wait -> HTTP %{http_code}\n' 'localhost:3011/search'
+after 10s wait -> HTTP 200
+
+$ curl -s localhost:3011/
+Home - not rate limited

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Weather Lookup</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 420px; margin: 30px auto; }
+    input { padding: 8px; width: 65%; }
+    button { padding: 8px 14px; }
+    #out { margin-top: 20px; padding: 12px; border: 1px solid #99c; background: #eef; display: none; }
+    #out.err { border-color: #c55; background: #fde8e8; }
+  </style>
+</head>
+<body>
+  <h2>Weather Lookup</h2>
+  <input type="text" id="city" placeholder="Enter city name">
+  <button id="go">Get Weather</button>
+  <div id="out"></div>
+
+  <script src="/jquery.js"></script>
+  <script>
+    $(function () {
+      function lookup() {
+        const city = $('#city').val().trim();
+        const $out = $('#out').removeClass('err').hide();
+        if (!city) { $out.addClass('err').text('Please enter a city name.').show(); return; }
+        $.ajax({
+          url: '/api/weather', data: { city: city }, dataType: 'json',
+          success: function (d) {
+            $out.html('<b>' + $('<span>').text(d.city).html() + '</b><br>Temperature: ' +
+              d.temp + ' &deg;C<br>Conditions: ' + $('<span>').text(d.description).html() +
+              '<br><small>Source: ' + d.source + '</small>').show();
+          },
+          error: function (xhr) {
+            $out.addClass('err').text((xhr.responseJSON && xhr.responseJSON.error) || 'Request failed').show();
+          }
+        });
+      }
+      $('#go').on('click', lookup);
+      $('#city').on('keypress', function (e) { if (e.which === 13) lookup(); });
+    });
+  </script>
+</body>
+</html>

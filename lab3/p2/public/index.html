@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Posts</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 600px; margin: 30px auto; }
+    #search { width: 100%; padding: 8px; box-sizing: border-box; }
+    .post { border-bottom: 1px solid #ddd; padding: 10px 0; }
+    .post h3 { margin: 0 0 4px; }
+    #none { color: #c00; display: none; }
+  </style>
+</head>
+<body>
+  <h2>Posts</h2>
+  <input type="text" id="search" placeholder="Search posts by title...">
+  <p id="none">No posts match your search.</p>
+  <div id="posts"></div>
+
+  <script src="/jquery.js"></script>
+  <script>
+    $(function () {
+      $.getJSON('/api/posts', function (posts) {
+        $.each(posts, function (i, p) {
+          $('#posts').append(
+            $('<div class="post">').append($('<h3>').text(p.title), $('<p>').text(p.body))
+          );
+        });
+      });
+
+      $('#search').on('keyup input', function () {
+        const term = $(this).val().toLowerCase();
+        let shown = 0;
+        $('.post').each(function () {
+          const match = $(this).find('h3').text().toLowerCase().indexOf(term) !== -1;
+          $(this).toggle(match);
+          if (match) shown++;
+        });
+        $('#none').toggle(shown === 0);
+      });
+    });
+  </script>
+</body>
+</html>
