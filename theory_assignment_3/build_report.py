@@ -29,10 +29,6 @@ set_runs(cp[1], ['Web Technologies'])
 set_runs(cp[2], ['ASSIGNMENT 03 (THEORY)'])
 set_runs(cp[9], ['Submission Date: ', '3rd December, 2026'])
 set_runs(cp[10], ['Instructor: ', 'Sir Saifullah Ijaz'])
-t = cp[13].add_run('Analysis of the Campus Wellness Appointment Portal (CWAP)')
-t.bold = True
-t.font.size = Pt(18)
-t.font.color.rgb = RGBColor(0x1C, 0x35, 0x57)
 
 doc.add_section(WD_SECTION.NEW_PAGE)
 sec = doc.sections[-1]
