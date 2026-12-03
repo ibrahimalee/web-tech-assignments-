@@ -199,14 +199,13 @@ def table(rows, widths, caption=None):
     gap()
 
 
-heading('Assignment 3 (Theory): CWAP Technical Report', 0)
-para('This report analyses the CWAP prototype for CLO-3. The JavaScript traces below were checked by running the given '
-     '`bookingEngine` code in Node.js v22 with a small sample data set. Section numbers follow the bullets of each task.')
+heading('Assignment 3 (Theory)', 0)
+para('Campus Wellness Appointment Portal (CWAP): analysis of the client-side and server-side prototype.')
 
 # ---------------- TASK 1 ----------------
 heading('Task 1: Trace and Analyze Client-Side Execution (3 Marks)')
-heading('1.1 Trace of load() and summarise(), value of this at (A)', 2)
-para('Sample data used for the trace (id 4 has the boolean priority the server stores, see Task 3):')
+heading('1.1 Trace of load() and summarise()', 2)
+para('I used this sample data to trace the code:')
 code('''const data = [
   { id: 1, status: "booked",    priority: 1,    timestamp: 1700000300000 },
   { id: 2, status: "cancelled", priority: "1",  timestamp: 1700000200000 },
@@ -214,300 +213,288 @@ code('''const data = [
   { id: 4, status: "booked",    priority: true, timestamp: "2026-12-01T10:00:00Z" }];''')
 table([
     ['Line in load(raw)', 'What happens', 'Value'],
-    ['`state.bookings = raw;`', 'Stores a reference to the caller\'s array, no copy and no type check', '`state.bookings === data`'],
-    ['`this.getBookings()` (A)', 'Called as `bookingEngine.load(data)`, so `this` is the object returned by the IIFE', '`this = bookingEngine`, length 4'],
-    ['`state.log.push(...)`', 'Appends a log string', '`["loaded: 4"]`'],
+    ['`state.bookings = raw;`', 'Saves a reference to the same array, not a copy', '`state.bookings === data`'],
+    ['`this.getBookings()` (A)', 'Called as `bookingEngine.load(data)`, so `this` is the returned object', '`this = bookingEngine`, length 4'],
+    ['`state.log.push(...)`', 'Adds a log message', '`["loaded: 4"]`'],
 ], [1.7, 3.3, 1.7])
-para('**Why load() does not behave as intended.** `this` is decided by the call site, not by where `load` is written. Data '
-     'normally arrives through a callback, for example `fetch(url).then(r => r.json()).then(bookingEngine.load)`. '
-     'There `load` is called as a plain function, so `this` is `undefined` (strict mode or modules) or `window` (sloppy mode). '
-     'Both throw at (A). Running it detached in Node gave:')
-code('''const load = bookingEngine.load;  load(data);
+para('So at (A), `this` is `bookingEngine` only when load is called with the dot. The value of `this` depends on how the '
+     'function is called. In a real app the data comes from fetch, for example `.then(bookingEngine.load)`. Here load is '
+     'called as a normal function, so `this` is `undefined` in strict mode or `window` otherwise, and line (A) crashes:')
+code('''const load = bookingEngine.load;
+load(data);
 TypeError: this.getBookings is not a function''')
-para('The assignment on the line before (A) has already run, so the data is half loaded, the log entry is missing and the promise '
-     'rejects. The rest of the module uses the closure variable `state`, so (A) should simply be `state.bookings.length`. '
-     'Two more defects: `getBookings()` returns the private array, so any caller can mutate it, and a non-array payload such as '
-     '`{ rows: [...] }` is accepted and logged as `"loaded: undefined"`.')
+para('The first line already ran, so the data is saved but the log is not written. Since the module keeps its data in the '
+     'closure variable `state`, line (A) should just use `state.bookings.length`. Also, load does not check that `raw` is an '
+     'array, and `getBookings()` gives out the private array so other code can change it.')
 table([
-    ['summarise() stage', 'Result on sample data'],
-    ['`filter(b => b.status !== "cancelled")`', 'ids 1, 3, 4 (id 2 removed). Case-sensitive: `"Cancelled"` would pass'],
-    ['`map(... isUrgent: b.priority == "1")`', 'id 1: `1 == "1"` true; id 3: `"1" == "1"` true; id 4: `true == "1"` true'],
-    ['`sort((a, b) => b.timestamp - a.timestamp)`', 'id 4 has a string timestamp, `"2026-..." - number` is `NaN`, so the comparator is inconsistent. The sort is also wasted work because reduce only counts'],
-    ['`reduce(...)`', '`{ total: 3, urgent: 3 }` (verified in Node)'],
+    ['summarise() step', 'Result'],
+    ['`filter(b => b.status !== "cancelled")`', 'ids 1, 3, 4 remain (id 2 removed)'],
+    ['`map(... isUrgent: b.priority == "1")`', 'id 1: `1 == "1"` true, id 3: `"1" == "1"` true, id 4: `true == "1"` true'],
+    ['`sort((a, b) => b.timestamp - a.timestamp)`', 'id 4 has a string timestamp, so the subtraction gives `NaN` and the order is not reliable. The sort is not needed because reduce only counts'],
+    ['`reduce(...)`', '`{ total: 3, urgent: 3 }`'],
 ], [2.6, 4.1])
 
 heading('1.2 Value returned by formatSlot()', 2)
-para('`formatSlot()` always returns `null`. Execution order:')
+para('`formatSlot()` always returns `null`. The steps are:')
 bullets([
-    '`formatted = null` is created on the call stack.',
-    '`setTimeout(cb, 0)` hands the callback to the timer API and returns an id at once. The delay is a minimum, not a guarantee.',
-    '`return formatted` runs synchronously, so the caller receives `null`.',
-    'Only after the call stack is empty (and microtasks are drained) does the event loop take `cb` from the task (macrotask) queue. '
-    'It assigns the closure variable, but nobody reads it any more.',
+    '`formatted` is set to `null`.',
+    '`setTimeout` gives the callback to the browser timer and returns straight away. A delay of 0 only means "as soon as possible".',
+    '`return formatted` runs at once, so `null` is returned.',
+    'The event loop runs the callback from the task queue only after the call stack is empty. By then the function has already returned, so the new value is never used.',
 ])
 code('''console.log("returned:", bookingEngine.formatSlot(1700000300000));
 returned: null
-timer ran: 11/14/2023, 10:18:20 PM      <- printed later, value lost''')
-para('Formatting a date is synchronous, so the fix is `return new Date(timestamp).toLocaleString();`. If work were truly '
-     'asynchronous the function would have to return a Promise and the caller would `await` it. The `timer` variable is unused.')
+timer ran: 11/14/2023, 10:18:20 PM''')
+para('Formatting a date does not need to be asynchronous, so the function should just be '
+     '`return new Date(timestamp).toLocaleString();`.')
 
-heading('1.3 priority as number vs string, == vs ===', 2)
+heading('1.3 priority as a number and as a string', 2)
 table([
-    ['b.priority', '`b.priority == "1"`', '`b.priority === "1"`', 'Reason'],
-    ['`1` (number)', 'true', 'false', '`"1"` is converted to number 1'],
-    ['`"1"` (string)', 'true', 'true', 'same type, same value'],
-    ['`true` (server output)', 'true', 'false', '`true` becomes 1, `"1"` becomes 1'],
-    ['`"01"` (string)', 'false', 'false', 'both strings, compared as text'],
-    ['`2`', 'false', 'false', 'different values'],
+    ['b.priority', '`== "1"`', '`=== "1"`', 'Reason'],
+    ['`1` (number)', 'true', 'false', '`"1"` is converted to the number 1'],
+    ['`"1"` (string)', 'true', 'true', 'same type and value'],
+    ['`true`', 'true', 'false', 'both sides become 1'],
+    ['`"01"` (string)', 'false', 'false', 'compared as text'],
+    ['`2`', 'false', 'false', 'different value'],
 ], [1.5, 1.3, 1.3, 2.6])
-para('With `==` the pipeline gives the same urgent count for `1` and `"1"`, so it seems to work, but it also counts the '
-     'boolean `true` and rejects `"01"`. The loose comparison hides a type mismatch between client and server instead of exposing it. '
-     'Changing only to `===` would make every JSON number `1` non-urgent (urgent count 0). The correct fix is to normalise at the '
-     'boundary: the server stores priority as an integer, and the client uses `Number(b.priority) === 1` (MDN, Equality comparisons and sameness).')
+para('With `==`, the number 1 and the string "1" give the same result, so the code looks correct. But it also treats `true` '
+     'as urgent, and it hides the fact that the server and client use different types. If we only change it to `===`, '
+     'bookings with the number 1 will no longer be counted as urgent. The better solution is to store priority as a number '
+     'on the server and use `Number(b.priority) === 1` on the client.')
 
-heading('1.4 cancelBooking: hoisting, scope, TDZ and event delegation', 2)
-para('The identifier `cancelBooking` is resolved when the click handler runs, not when the listener is attached. The lookup '
-     'goes from the handler scope to the script or module scope and then to the global scope.')
+heading('1.4 cancelBooking, hoisting, scope and TDZ', 2)
+para('JavaScript looks for `cancelBooking` when the button is clicked, not when the listener is added. It searches the '
+     'function scope, then the script scope, then the global scope.')
 table([
-    ['Where cancelBooking is defined', 'Result on click'],
-    ['Nowhere (as in the snippet)', '`ReferenceError: cancelBooking is not defined`. It is thrown after `preventDefault()`, so the click does nothing and no request is sent'],
-    ['`function cancelBooking(){}` in another classic script', 'Declaration is hoisted to the global object, call works'],
-    ['`let/const` in another classic script', 'Shared global lexical scope, works once that script has run'],
-    ['`const cancelBooking = ...` later in this file', 'Binding is hoisted but in the TDZ until that line runs. Clicks happen after the script finishes, so it works, but calling it during setup throws "Cannot access before initialization"'],
-    ['Inside an ES module, not imported here', 'Module scope is private, `ReferenceError`'],
+    ['Where cancelBooking is', 'What happens on click'],
+    ['Not declared anywhere (this snippet)', '`ReferenceError: cancelBooking is not defined`. `preventDefault()` already ran, so nothing happens and no request is sent'],
+    ['`function` declaration in another normal script', 'It is hoisted to global scope, so it works'],
+    ['`let`/`const` in another normal script', 'Works after that script has loaded'],
+    ['`const cancelBooking` lower down in this file', 'It is in the temporal dead zone until that line runs. Clicks happen later, so it works'],
+    ['Inside an ES module without import', 'Module scope is private, so `ReferenceError`'],
 ], [2.4, 4.3])
-para('**Delegation.** One listener on `#booking-list` is correct in principle, because clicks bubble up and rows added later '
-     'are covered. It fails in these cases: (1) `event.target` is the innermost element, so a click on an icon or `<span>` inside '
-     'the button fails the `classList` test (use `event.target.closest(".btn-cancel")`); (2) if the script runs before the list '
-     'exists, `el` is `null` and `addEventListener` throws `TypeError` (use `defer`); (3) `dataset.id` is an unchecked string. '
-     'Conclusion: as given, the pattern does not work because `cancelBooking` is undeclared.')
+para('The event delegation idea is correct, because one listener on `#booking-list` handles clicks from all rows, even rows '
+     'added later. But in this code it does not work, because `cancelBooking` is not declared. There are also two smaller '
+     'problems: if the user clicks an icon inside the button, `event.target` is the icon and the class check fails '
+     '(`event.target.closest(".btn-cancel")` fixes this), and if the script runs before the list is loaded, `el` is `null`.')
 
-heading('1.5 Regular expression /^(\\w+)@(\\w+)\\.(com|edu)$/', 2)
+heading('1.5 Email regular expression', 2)
+para('The pattern is `/^(\\w+)@(\\w+)\\.(com|edu)$/`.')
 table([
     ['Input', 'Result', 'Reason'],
-    ['`student@uni.edu`', 'Pass', 'groups: `student`, `uni`, `edu`'],
-    ['`student.name@uni.com`', 'Fail', '`\\w` is `[A-Za-z0-9_]`, the dot in the local part is not allowed'],
-    ['`student@sub.uni.edu`', 'Fail', 'only one domain label `(\\w+)` is allowed before `.com|.edu`'],
-    ['`Student@UNI.EDU` (extra)', 'Fail', 'no `i` flag, `EDU` is not matched'],
-    ['`x_1@gmail.com` (extra)', 'Pass', 'any domain is accepted'],
+    ['`student@uni.edu`', 'Pass', 'matches word @ word .edu'],
+    ['`student.name@uni.com`', 'Fail', '`\\w` does not include the dot in "student.name"'],
+    ['`student@sub.uni.edu`', 'Fail', 'only one word is allowed between @ and .edu'],
 ], [1.9, 0.7, 4.1])
-para('The expression is not appropriate. It rejects valid campus addresses (dotted names, hyphens, sub-domains, upper case) and '
-     'accepts non-campus addresses, so it fails in both directions. A closer client check is '
-     '`/^[a-z0-9._%+-]+@(?:[a-z0-9-]+\\.)*uni\\.edu$/i`, but this is only a usability aid. The real check belongs on the server, '
-     'ideally through the university login (SSO), because client code can be bypassed (Task 4.4).')
+para('This regex is not suitable for campus emails. It rejects real addresses with dots, hyphens, sub-domains or capital '
+     'letters, and it accepts any domain, for example `abc@gmail.com`. A better pattern would be '
+     '`/^[a-z0-9._%+-]+@(?:[a-z0-9-]+\\.)*uni\\.edu$/i`. Even then, this is only a check for the user\'s convenience. '
+     'The server must validate the email again, because client code can be bypassed.')
 
 # ---------------- TASK 2 ----------------
 heading('Task 2: Analyze Client-Server Interaction and HTTP Semantics (3 Marks)')
-heading('2.1 Request/response analysis of each step', 2)
+heading('2.1 Analysis of each step', 2)
 table([
-    ['Step', 'Request (method, URL, query, headers, body)', 'Response', 'Cause in code'],
-    ['1', '`GET /api/bookings`, query `studentId=42`, no `sessionId` cookie, no body', '302, JSON `{"error":"Login required"}`, no Location', '`req.cookies.sessionId` is undefined, so `res.status(302).json(...)` runs'],
-    ['2', '`POST /api/bookings`, `Content-Type: application/json`, body `{studentId:42, slotId:"S-19", priority:1}`', '200, `text/html`, "Booking created"', 'POST has no session check; `priority == 1` turns 1 into `true`; `db.insert` is not awaited; `res.send(string)` defaults to 200 and text/html'],
-    ['3', 'Two `POST /api/bookings/cancel`, about 1 ms apart, same slot, cookie sent', 'Both 200 within 2 ms', 'No such route in the excerpt (Express would answer 404 "Cannot POST"), so the handler exists elsewhere and does no state check (2.4)'],
-    ['4', '`GET /api/bookings?studentId=42` with `Cookie: sessionId=...`', '200, JSON rows', 'Cookie present, SQL built from the query string, `res.json(rows)`'],
+    ['Step', 'Request', 'Response', 'Cause in code'],
+    ['1', '`GET /api/bookings?studentId=42`, no session cookie, no body', '302 with JSON error, no Location', '`req.cookies.sessionId` is undefined, so `res.status(302).json(...)` runs'],
+    ['2', '`POST /api/bookings`, JSON body `{studentId:42, slotId:"S-19", priority:1}`', '200, text "Booking created"', 'No login check on POST, `priority` changed to `true`, `db.insert` not awaited, `res.send()` uses 200 by default'],
+    ['3', 'Two `POST /api/bookings/cancel` requests, same slot', 'Both 200 in 2 ms', 'This route is not in the given code, so it must be handled somewhere else, and it does not check if the booking is already cancelled'],
+    ['4', '`GET /api/bookings?studentId=42` with session cookie', '200 with rows', 'Cookie exists, query is built from the URL, `res.json(rows)`'],
 ], [0.4, 2.3, 1.4, 2.6])
-para('Both handlers also depend on middleware not shown: `req.cookies` needs `cookie-parser` and `req.body` needs `express.json()`. '
-     'Without them step 1 crashes with `TypeError` (500) and step 2 inserts `undefined`.')
+para('The code also needs `cookie-parser` for `req.cookies` and `express.json()` for `req.body`. These are not shown in the code.')
 
-heading('2.2 302 status with a JSON error body', 2)
-para('RFC 9110 (Section 15.4.3) defines 302 Found as "the target resource resides temporarily under a different URI", and the server '
-     'SHOULD send a `Location` header with that URI. The prototype sends no `Location`, so there is nowhere to redirect, while the '
-     'body says the real problem is missing authentication. The status and the body contradict each other. A redirect is only '
-     'meaningful when `Location` is present: the browser (or `fetch` with `redirect: "follow"`) then requests that URL and the '
-     'script never sees the 302 at all.')
+heading('2.2 302 status with a JSON body', 2)
+para('According to RFC 9110, 302 Found means the resource is temporarily at another URL, and the server should send that URL '
+     'in the `Location` header. Here there is no `Location` header, so the browser has nowhere to go. At the same time, the '
+     'body says the user is not logged in, which is not what 302 means. For a redirect to work, the response must include '
+     '`Location: /login`, and then the browser follows it automatically.')
 table([
-    ['Option', 'Status', 'Headers', 'Body', 'Use'],
-    ['Prototype', '302', 'none', '`{"error":"Login required"}`', 'contradictory, unusable'],
-    ['Meaningful redirect', '302 or 303', '`Location: /login?returnTo=/bookings`', 'optional HTML', 'full page navigation'],
-    ['Correct for this API', '401', '`WWW-Authenticate` (RFC 9110 15.5.2)', '`{"error":"AUTH_REQUIRED"}`', 'fetch calls; client then shows the login page'],
-], [1.3, 0.8, 2.0, 1.5, 1.1])
+    ['Option', 'Status', 'Header', 'Body'],
+    ['Prototype', '302', 'none', '`{"error":"Login required"}`'],
+    ['Page redirect', '302', '`Location: /login`', 'not needed'],
+    ['API (best here)', '401 Unauthorized', '`WWW-Authenticate`', '`{"error":"Login required"}`'],
+], [1.5, 1.4, 1.8, 2.0])
+para('Since this is an API used by fetch, 401 is the correct choice. The client can then send the user to the login page.')
 
 heading('2.3 studentId in the SQL query', 2)
-para('**Defect:** untrusted query-string text is concatenated into SQL. **Consequence 1, SQL injection:** '
-     '`?studentId=\' OR \'1\'=\'1` produces `WHERE studentId = \'\' OR \'1\'=\'1\'` and returns every booking. **Consequence 2, '
-     'IDOR:** even without injection, a logged-in student can send `studentId=43` and read another student\'s counselling history, '
-     'which matches the reported cross-student visibility. **Correction:** use a parameterised query, take the identity from the '
-     'server session, and select only needed columns (OWASP SQL Injection Prevention Cheat Sheet, Option 1).')
-code('''db.query("SELECT id, slotId, status, priority, startsAt FROM bookings WHERE studentId = ?",
+para('The value of `studentId` is taken from the URL and joined directly into the SQL string. This allows SQL injection. '
+     'For example, `?studentId=\' OR \'1\'=\'1` makes the query `WHERE studentId = \'\' OR \'1\'=\'1\'`, which returns '
+     'every booking. Even without injection, a student can change the URL to `studentId=43` and see another student\'s '
+     'bookings. This explains why one student\'s history was visible to another. The fix is to use a parameterised query '
+     'and take the student id from the session, not the URL:')
+code('''db.query("SELECT id, slotId, status, priority FROM bookings WHERE studentId = ?",
          [req.session.user.id])''')
 
-heading('2.4 Step 3: two successful cancels for the same slot', 2)
-para('Trace: each click runs the handler, which calls `cancelBooking(id)` and sends an independent request. Nothing on the client '
-     'disables the button, so two requests leave. On the server, any correct handler would find the booking already cancelled on '
-     'the second request. Both returned success in 2 ms, which shows the handler neither checks the current state atomically nor '
-     'waits for the database (the same pattern as the POST handler, which replies before `db.insert` finishes). If cancelling also '
-     'releases the slot, the second cancel can release a slot another student has just rebooked, producing wrong confirmations.')
-para('**Conclusion: a server-side problem.** The client can add a disabled state as a usability improvement, but it cannot prevent '
-     'two tabs, retries or scripted requests. Only the server sees all requests, so it must enforce the rule with a conditional update:')
+heading('2.4 Two successful cancels', 2)
+para('When the student clicks Cancel twice quickly, the click handler runs twice and two requests are sent. The client does '
+     'not disable the button, but that is not the main issue. The server should see that the booking is already cancelled '
+     'and reject the second request. Since both requests succeed in 2 ms, the server is not checking the booking status '
+     'and is probably replying before the database finishes, just like the POST route.')
+para('So this is a server-side problem. Disabling the button on the client helps the user, but it cannot stop two tabs or '
+     'requests sent with other tools. The server should only cancel a booking that is still active:')
 code('''UPDATE bookings SET status = 'cancelled'
 WHERE id = ? AND studentId = ? AND status = 'booked'
--- affectedRows 1 -> 200/204, affectedRows 0 -> 409 Conflict (or 404 if no such booking)''')
+-- if no row is updated, return 409 Conflict''')
 
-heading('2.5 Categorising the step 2 response', 2)
+heading('2.5 Response of step 2', 2)
 table([
-    ['Aspect', 'Prototype', 'RESTful creation', 'Justification'],
-    ['Status', '200 OK', '201 Created', 'RFC 9110 15.3.2: a new resource was created'],
-    ['Header', 'only `Content-Type: text/html`', '`Location: /api/bookings/981`, `Content-Type: application/json`', 'Location identifies the new resource'],
-    ['Body', 'plain text "Booking created"', 'JSON of the booking: id, slotId, status, priority, startsAt', 'client can show and store real data'],
-    ['Timing', 'sent before insert ends', 'sent after insert succeeds; else 400, 409 or 500', 'avoids false confirmations'],
-], [0.8, 1.6, 2.3, 2.0])
-para('Category: an RPC-style acknowledgement, not a RESTful resource creation. It is also an unconditional confirmation: it is sent '
-     'even if the slot is taken or the insert fails, which directly explains the incorrect booking confirmations.')
+    ['', 'Prototype', 'RESTful API'],
+    ['Status code', '200 OK', '201 Created'],
+    ['Header', 'none', '`Location: /api/bookings/981`'],
+    ['Body', 'text "Booking created"', 'JSON of the new booking (id, slotId, status, priority)'],
+    ['When sent', 'before the insert finishes', 'after the insert succeeds, otherwise 400, 409 or 500'],
+], [1.3, 2.2, 3.2])
+para('RFC 9110 says 201 Created should be used when a new resource is created, and the `Location` header tells the client '
+     'where it is. The prototype always says "Booking created", even if the insert fails or the slot is already taken. '
+     'This is one reason students got wrong booking confirmations.')
 
 # ---------------- TASK 3 ----------------
 heading('Task 3: Analyze Server-Side Validation, Sessions, and State Management (2 Marks)')
-heading('3.1 priority coercion and missing Content-Type check', 2)
+heading('3.1 priority coercion and Content-Type', 2)
 table([
-    ['req.body.priority', '`== 1`', 'Stored value'],
-    ['`1`, `"1"`, `"01"`, `" 1 "`, `"1.0"`, `[1]`, `true`', 'true', '`true` (boolean)'],
-    ['`2`, `"high"`, missing', 'false', 'unchanged: `2`, `"high"`, `undefined`'],
+    ['req.body.priority', '`== 1`', 'Saved as'],
+    ['`1`, `"1"`, `"01"`, `" 1 "`, `true`, `[1]`', 'true', '`true`'],
+    ['`2`, `"high"`, missing', 'false', 'unchanged'],
 ], [3.0, 0.8, 2.9])
-para('The column therefore receives booleans, numbers and strings. `express.json()` parses only `application/json`; with any other '
-     'Content-Type the body is `{}` or comes from another parser as strings, and the handler still inserts whatever it got and '
-     'answers "Booking created". It also inserts the whole body (mass assignment), so the client controls every column. Request that triggers the defect:')
+para('Because of `==`, many different values become `true`, while others are saved as they are. The database ends up with '
+     'a mix of booleans, numbers and strings. The server also does not check the Content-Type, so it accepts form data where '
+     'every value is a string. Finally, it saves the whole body without checking it. Example request:')
 code('''POST /api/bookings HTTP/1.1
 Content-Type: application/x-www-form-urlencoded
 Cookie: sessionId=anything
 
 studentId=43&slotId=S-19&priority=01&status=confirmed''')
-para('Result: `"01" == 1` is true so priority is stored as `true`, the booking is created for student 43 by someone else, `status` '
-     'is set by the client, S-19 may already be taken, and the response is still 200 "Booking created". **Fix:** reject non-JSON with '
-     '415 (RFC 9110 15.5.16), validate a schema (priority is an integer in {1, 2, 3}, slotId matches `S-\\d+`), whitelist fields, take '
-     'studentId from the session, check slot availability in a transaction, await the insert and return 201.')
+para('Here `"01" == 1` is true, so priority is saved as `true`. The booking is made for student 43 by someone else, the '
+     'client sets its own status, and the server still replies "Booking created". To fix this, the server should only accept '
+     'JSON (otherwise 415), check that priority is a whole number such as 1, 2 or 3, save only allowed fields, take the '
+     'student id from the session and return 201 only after the insert succeeds.')
 
-heading('3.2 Cookies, attributes, session store and the trust boundary', 2)
-para('A session cookie should carry only a random ID; the server-side session store maps that ID to `{ userId, role, expiry }`. '
-     'The prototype has no store. It only checks that some `sessionId` exists (any value such as `sessionId=x` passes) and then '
-     'trusts `studentId` from the URL.')
+heading('3.2 Cookies, sessions and cross-student visibility', 2)
+para('Normally the cookie only holds a random session id, and the server keeps a session store that links this id to the '
+     'user and their role. The prototype has no session store. It only checks that a `sessionId` cookie exists, so any value '
+     'works, and then it trusts the `studentId` in the URL.')
 table([
-    ['Attribute', 'Protects against', 'Effect for CWAP'],
-    ['HttpOnly', 'JavaScript reading the cookie after XSS', 'without it an injected script can steal a session and replay it'],
-    ['Secure', 'cookie sent over plain HTTP', 'the app listens on plain HTTP :3000, so the cookie is visible on campus Wi-Fi'],
-    ['SameSite=Lax/Strict', 'cross-site requests carrying the cookie (CSRF)', 'without it a malicious page can trigger bookings or cancels'],
-], [1.3, 2.2, 3.2])
-para('**Causes of cross-student visibility, most likely first:** (1) identity taken from the query string (IDOR); (2) presence-only '
-     'cookie check; (3) SQL injection; (4) stealable cookies; (5) on shared lab PCs, personal JSON sent without '
-     '`Cache-Control: no-store` and sessions without logout or expiry, so the next user can briefly see the previous history.')
-para('**Trust boundary.** Everything on the browser side (DOM, JavaScript, cookies, URL, headers, body) is controlled by the user and '
-     'untrusted. The server must authenticate, authorise and validate; the database is trusted. The weakest point is the GET handler '
-     'line that uses client-supplied `studentId` both as the identity and as SQL code: the access-control decision is effectively '
-     'made by the client.')
+    ['Attribute', 'Purpose', 'Problem if missing'],
+    ['HttpOnly', 'JavaScript cannot read the cookie', 'an XSS script can steal the session'],
+    ['Secure', 'cookie is sent only over HTTPS', 'the app runs on plain HTTP, so the cookie can be seen on the network'],
+    ['SameSite', 'cookie is not sent from other websites', 'another site can make the browser cancel or book (CSRF)'],
+], [1.2, 2.5, 3.0])
+para('The main reason one student could see another\'s history is that the server uses the `studentId` from the URL '
+     'instead of the logged-in user. Other causes are the weak cookie check, SQL injection, and shared lab computers where '
+     'responses are cached and sessions do not expire.')
+para('The trust boundary is between the browser and the server. Everything from the browser, such as the URL, body, '
+     'headers and cookies, can be changed by the user. The weakest point is the GET route, because the client decides '
+     'whose bookings are returned.')
 
-heading('3.3 Cookie/session state vs token-based authentication', 2)
+heading('3.3 Sessions vs tokens', 2)
 table([
-    ['Trade-off', 'Server session + cookie', 'Token (JWT bearer)'],
-    ['Revocation', 'immediate: delete the session (logout, staff leaves)', 'valid until expiry; needs a denylist or short life plus refresh tokens'],
-    ['Scalability', 'needs a shared store (e.g. Redis) for several servers', 'stateless, any server verifies the signature'],
-    ['CSRF exposure', 'cookie sent automatically, needs SameSite and a CSRF token', 'header is not sent automatically, no CSRF'],
-    ['XSS exposure', 'HttpOnly cookie cannot be read by scripts', 'token in localStorage can be read by any injected script'],
-    ['Complexity', 'simple with express-session', 'key management, algorithm and expiry pitfalls'],
+    ['Point', 'Session + cookie', 'Token (JWT)'],
+    ['Revocation', 'easy, delete the session on the server', 'hard, token stays valid until it expires'],
+    ['Scalability', 'needs a shared store like Redis for many servers', 'any server can check the token'],
+    ['CSRF', 'cookie is sent automatically, so CSRF protection is needed', 'token is added manually, so no CSRF'],
+    ['XSS', 'HttpOnly cookie cannot be read by scripts', 'token in localStorage can be stolen'],
 ], [1.2, 2.75, 2.75])
-para('**Choice: server-side sessions** with an `HttpOnly; Secure; SameSite=Lax` cookie, session ID regeneration at login and an idle '
-     'timeout. CWAP is one web application for one university with moderate traffic, and it holds sensitive wellness data, so instant '
-     'revocation and keeping credentials away from scripts matter more than stateless scaling. Tokens become reasonable only if a '
-     'mobile app or third-party API clients are added later.')
+para('For CWAP I would choose sessions with an HttpOnly, Secure and SameSite cookie. It is a single university website with '
+     'a moderate number of users, and it holds private wellness data. Being able to log a user out immediately is more '
+     'important here than stateless scaling.')
 
-heading('3.4 Authentication vs authorization', 2)
-para('**Authentication** answers "who is this user?" by validating a credential or session. **Authorization** answers "may this user '
-     'do this to this resource?" using role and ownership. `if (!session)` is not even full authentication, because it checks only '
-     'presence, not validity. The missing checks are a session lookup, then a role check, then an ownership check (`booking.studentId === '
-     'req.session.user.id`). The POST route has no check at all.')
+heading('3.4 Authentication and authorization', 2)
+para('Authentication checks who the user is. Authorization checks what that user is allowed to do. The line '
+     '`if (!session)` only checks that a cookie exists, so it is not even proper authentication. There is no authorization '
+     'at all: no role check and no check that the booking belongs to the user. The POST route has no check of any kind.')
 table([
-    ['Role', 'Consequence of the missing checks'],
-    ['Student', 'reads any student\'s history and creates or cancels bookings for others'],
-    ['Counsellor', 'no route is restricted to counsellors, so any user could change availability; a counsellor could also read all students instead of only their own clients'],
-    ['Administrator', 'admins need aggregated usage summaries only; without role checks students could reach admin data, and admins receive raw counselling records, which breaks data minimisation'],
+    ['Role', 'Effect of the missing check'],
+    ['Student', 'can view, create or cancel bookings of other students'],
+    ['Counsellor', 'availability routes are not protected, so anyone could change them, and counsellors could see all students'],
+    ['Administrator', 'admins should only see summaries, but without role checks students could reach admin data and admins could see private records'],
 ], [1.2, 5.5])
-code('''app.get("/api/bookings", requireSession, requireRole("student"), listOwnBookings);
-app.get("/api/admin/summary", requireSession, requireRole("admin"), usageSummary);''')
+code('''app.get("/api/bookings", requireLogin, requireRole("student"), listOwnBookings);
+app.get("/api/admin/summary", requireLogin, requireRole("admin"), getSummary);''')
 
 # ---------------- TASK 4 ----------------
 heading('Task 4: Analyze Routing, Error Handling, and Data Flow Across Tiers (2 Marks)')
-heading('4.1 Missing or incorrect methods and status codes', 2)
+heading('4.1 Methods and status codes', 2)
 table([
-    ['Operation', 'Prototype', 'Should be', 'Status codes'],
-    ['List own bookings', '`GET /api/bookings?studentId=42`', '`GET /api/bookings` (identity from session)', '200, 401, 403'],
-    ['Create booking', '`POST`, 200 text', '`POST /api/bookings`', '201 + Location, 400, 409 slot taken (double booking)'],
-    ['Cancel booking', '`POST /api/bookings/cancel`', '`PATCH /api/bookings/:id` `{"status":"cancelled"}` or `DELETE /api/bookings/:id`', '200/204, 404, 409 already cancelled'],
-    ['Not logged in', '302 without Location', 'same routes', '401'],
-    ['Unknown route', 'Express default HTML "Cannot GET"', 'JSON 404 handler', '404'],
-    ['Database failure', 'no response', 'error middleware', '500 (503 if DB down)'],
-    ['Wrong media type / method', 'accepted / 404', 'type and method checks', '415 / 405 with Allow'],
-    ['Counsellor, admin', 'missing', '`PUT /api/counsellors/:id/availability`, `GET /api/admin/summary`', '200, 403'],
-], [1.2, 1.6, 2.4, 1.5])
+    ['Case', 'Prototype', 'Correct design'],
+    ['Get bookings', '`GET /api/bookings?studentId=42`', '`GET /api/bookings`, user from session'],
+    ['Create booking', '`POST`, returns 200', '`POST /api/bookings`, returns 201'],
+    ['Cancel booking', '`POST /api/bookings/cancel`', '`PATCH /api/bookings/:id` or `DELETE /api/bookings/:id`'],
+    ['Double booking', 'accepted', '409 Conflict'],
+    ['Not logged in', '302 without Location', '401 Unauthorized'],
+    ['No permission', 'not checked', '403 Forbidden'],
+    ['Invalid data', 'accepted', '400 Bad Request'],
+    ['Unknown route', 'default HTML page', '404 JSON response'],
+    ['Database error', 'no response', '500 Internal Server Error'],
+], [1.4, 2.4, 2.9])
 
-heading('4.2 The .catch branch and centralized error handling', 2)
-para('`.catch(err => console.log(err))` logs the error and returns `undefined`, so the promise resolves normally. No `res` method is '
-     'called and `next(err)` is never used, so Express does not know a failure happened. **Predicted client outcome:** no status line '
-     'and no body are ever sent. Node does not time out a request waiting for a response by default, so `fetch` stays pending and the '
-     'UI shows a spinner until the browser gives up or a reverse proxy returns 504 Gateway Timeout. The log has no request ID, so the '
-     'failure cannot be matched to a user. In the POST route `db.insert` is not awaited at all, so a failure there is an unhandled '
-     'rejection, which terminates the Node process by default and disconnects every user.')
+heading('4.2 The .catch branch', 2)
+para('`.catch(err => console.log(err))` only prints the error on the server. It does not send any response and does not call '
+     '`next(err)`. So when `db.query` fails, the client gets nothing. The fetch request stays pending, the page keeps loading, '
+     'and the user sees no error message until the browser or a proxy times out. In the POST route, `db.insert` is not '
+     'awaited at all, so a database error there can crash the whole Node server.')
+para('A better approach is one central error handler that all routes use:')
 code('''const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
-app.get("/api/bookings", requireSession, wrap(async (req, res) => {
-  res.json(await bookings.forStudent(req.session.user.id));
-}));
-app.use((req, res) => res.status(404).json({ error: "NOT_FOUND" }));
-app.use((err, req, res, next) => {
-  logger.error({ requestId: req.id, path: req.path, err });
-  res.status(err.status || 500).json({ error: err.code || "INTERNAL_ERROR", requestId: req.id });
-});''')
-para('**Why it is better:** every failure produces a response; status mapping and the JSON error format live in one place, so routes '
-     'stay short and the client handles errors one way; logs carry a request ID and stack trace for debugging, while the client never '
-     'sees internal details (OWASP Error Handling Cheat Sheet; Express "Error handling" guide).')
 
-heading('4.3 Complete data flow and flow diagram', 2)
+app.get("/api/bookings", requireLogin, wrap(async (req, res) => {
+  res.json(await getBookings(req.session.user.id));
+}));
+
+app.use((req, res) => res.status(404).json({ error: "Not found" }));
+
+app.use((err, req, res, next) => {
+  console.error(req.method, req.path, err);
+  res.status(err.status || 500).json({ error: "Something went wrong" });
+});''')
+para('This is easier to maintain because every error is handled in one place and the client always gets the same JSON '
+     'format. It is easier to debug because the log shows the route and the full error, while the user does not see '
+     'internal details.')
+
+heading('4.3 Data flow from DOM to summarise()', 2)
 doc.add_picture(os.path.join(R, 'flow.png'), width=Inches(6.4))
 doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
 cap = doc.add_paragraph()
-add_rich(cap, 'Figure 1: Annotated client-server flow. Red notes mark missing or incorrect validation, parsing or serialization.', size=9)
+add_rich(cap, 'Figure 1: Client-server flow of CWAP. Problems are marked in red.', size=9)
 cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
 table([
-    ['#', 'Tier', 'Absent or incorrect'],
-    ['1', 'DOM event', '`event.target` not `closest()`; `dataset.id` not validated; `cancelBooking` undeclared'],
-    ['2', 'Fetch request', 'must set method, `Content-Type: application/json`, `JSON.stringify` body; `fetch` rejects only on network errors, so `res.ok` is never checked'],
-    ['3', 'Express parsing', '`express.json()` and `cookie-parser` not shown; no Content-Type check'],
-    ['4', 'Express auth', 'cookie presence only; identity from query string; no role or ownership check'],
-    ['5', 'Express validation', '`studentId` not checked as an integer; POST body inserted as is'],
-    ['6', 'SQL', 'string concatenation (injection); `SELECT *` exposes internal columns'],
-    ['7', 'Response serialization', 'DB dates become ISO strings, priority has mixed types; POST returns text, so `res.json()` throws `SyntaxError`; no `Cache-Control`'],
-    ['8', 'load()', 'no array check, stores a shared reference, `this` lost in callbacks'],
-    ['9', 'summarise()', '`==` coercion, string timestamps give `NaN` in sort, case-sensitive status filter'],
-], [0.3, 1.4, 5.0])
+    ['Stage', 'Missing or incorrect'],
+    ['DOM event', '`cancelBooking` not declared, `event.target` may be a child element, `dataset.id` not checked'],
+    ['Fetch API', 'must set method, Content-Type and JSON body; fetch does not fail on 4xx/5xx, so `res.ok` must be checked'],
+    ['Express route', 'only checks that a cookie exists, no role or owner check, no Content-Type check'],
+    ['Validation', '`studentId` not checked, POST body saved without checking'],
+    ['SQL query', 'string concatenation (SQL injection), `SELECT *` returns all columns'],
+    ['Response', 'POST sends plain text, so `res.json()` fails; priority has mixed types; dates come as strings'],
+    ['load()', 'no array check, `this` is lost in callbacks'],
+    ['summarise()', '`==` coercion, `NaN` in sort with string dates'],
+], [1.4, 5.3])
 
-heading('4.4 preventDefault(), stopPropagation() and server-side validation', 2)
-para('`preventDefault()` cancels the browser\'s default action for the click (following an `<a href>` or submitting a `<form>`), so the '
-     'page does not navigate. `stopPropagation()` (not in the snippet) stops bubbling; called in a child handler it would stop the click '
-     'from reaching `#booking-list` and silently break the delegation. Both act only inside the user\'s own browser. They have no effect on '
-     'what the server receives, because anyone can send requests directly:')
-code('''curl -X POST http://host:3000/api/bookings -H "Cookie: sessionId=x" \\
-     -H "Content-Type: application/json" \\
+heading('4.4 preventDefault(), stopPropagation() and server validation', 2)
+para('`preventDefault()` stops the browser\'s default action, such as following a link or submitting a form. '
+     '`stopPropagation()` stops the event from bubbling up to parent elements. If it were used inside a child element, the '
+     'click would never reach `#booking-list` and delegation would stop working. Both of these only affect the browser. '
+     'They do not protect the server, because anyone can send a request directly:')
+code('''curl -X POST http://localhost:3000/api/bookings \\
+     -H "Cookie: sessionId=x" -H "Content-Type: application/json" \\
      -d '{"studentId":43,"slotId":"S-19","priority":"01"}\'''')
-para('Following the principle of never trusting client input (OWASP Input Validation Cheat Sheet, OWASP ASVS), these checks must exist on '
-     'the server regardless of any client check:')
-table([
-    ['Server-side validation', 'Reason'],
-    ['Valid session (authentication)', 'the cookie value can be forged'],
-    ['Role and ownership (authorization)', 'the URL and body can name any student'],
-    ['Content-Type and schema: types, required fields, priority enum, field whitelist', 'the body can hold any type or extra fields'],
-    ['Business rules in one transaction: slot exists, is in the future, is free; unique constraint', 'prevents double booking (409)'],
-    ['State transitions: only booked to cancelled, before the deadline', 'prevents double cancel (409)'],
-    ['Campus email check, CSRF token or SameSite, rate limiting', 'the client regex and disabled buttons are bypassable'],
-], [3.6, 3.1])
-para('**Overall attribution:** incorrect confirmations come from both tiers (server: unconditional 200, coercion, no validation, no '
-     'await, double cancel; client: `==` hiding wrong types). Cross-student visibility is a server-side problem (IDOR, presence-only '
-     'cookie check, SQL injection, missing cache and cookie controls).')
+para('Since client input can never be trusted, the server must always check:')
+bullets([
+    'that the user is logged in with a valid session',
+    'that the user has the right role and owns the booking',
+    'the Content-Type, required fields and data types (priority must be 1, 2 or 3)',
+    'that the slot exists and is free, to prevent double booking',
+    'that only an active booking can be cancelled',
+    'the email format, CSRF protection and request limits',
+])
+para('To sum up, the wrong confirmations come from both sides: the server always replies with success and does not validate '
+     'data, and the client hides type problems with `==`. The cross-student visibility is a server-side problem, mainly '
+     'because the server trusts the `studentId` in the URL.')
 
 heading('References', 1)
-for ref in [
-    'RFC 9110, HTTP Semantics (2022): Sections 9.3 (methods), 15.3.2 (201), 15.4.3 (302), 15.5.2 (401), 15.5.6 (405), 15.5.10 (409), 15.5.16 (415).',
-    'RFC 6265, HTTP State Management Mechanism (cookies); MDN, "Set-Cookie" (HttpOnly, Secure, SameSite).',
-    'MDN Web Docs: "this", "The event loop", "setTimeout()", "Equality comparisons and sameness", "let" (temporal dead zone), "Event bubbling", "Regular expressions", "Using the Fetch API".',
-    'OWASP Cheat Sheet Series: SQL Injection Prevention, Session Management, Cross-Site Request Forgery Prevention, Input Validation, Authorization, Error Handling.',
-    'OWASP Top 10 (2021): A01 Broken Access Control, A03 Injection; OWASP ASVS 4.0.',
-    'Express.js documentation: "Error handling", "express.json()".',
-]:
-    bullets([ref])
+bullets([
+    'RFC 9110, HTTP Semantics, https://www.rfc-editor.org/rfc/rfc9110',
+    'MDN Web Docs, JavaScript (this, event loop, setTimeout, equality, let and TDZ, events, regular expressions, Fetch API, Set-Cookie), https://developer.mozilla.org',
+    'OWASP Cheat Sheet Series (SQL Injection Prevention, Session Management, CSRF Prevention, Input Validation, Error Handling), https://cheatsheetseries.owasp.org',
+    'Express.js Error Handling, https://expressjs.com/en/guide/error-handling.html',
+])
 
 props = doc.core_properties
 props.author = 'Hafiz Muhammad Ibrahim Ali'

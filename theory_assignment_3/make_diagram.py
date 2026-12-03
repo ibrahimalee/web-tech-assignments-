@@ -15,7 +15,7 @@ BLACK, GREY, RED = (0, 0, 0), (110, 110, 110), (150, 20, 20)
 
 lanes = {'client': 330, 'server': 1050, 'db': 1700}
 names = {'client': 'Browser (DOM, Fetch, JS)', 'server': 'Express server (CWAP-server.js)', 'db': 'Database'}
-d.text((W // 2, 30), 'CWAP client-server data flow (GET bookings and cancel)', font=f_title, fill=BLACK, anchor='ma')
+d.text((W // 2, 30), 'CWAP client-server data flow', font=f_title, fill=BLACK, anchor='ma')
 for k, x in lanes.items():
     bw = 560 if k != 'db' else 320
     d.rectangle([x - bw // 2, 90, x + bw // 2, 160], outline=BLACK, width=3, fill=(235, 235, 235))
