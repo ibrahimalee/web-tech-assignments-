@@ -199,7 +199,7 @@ heading('Assignment 3 (Theory)', 0)
 para('Campus Wellness Appointment Portal (CWAP): analysis of the client-side and server-side prototype.')
 
 # ---------------- TASK 1 ----------------
-heading('Task 1: Trace and Analyze Client-Side Execution (3 Marks)')
+heading('Task 1: Trace and Analyze Client-Side Execution')
 heading('1.1 Trace of load() and summarise()', 2)
 para('I used this sample data to trace the code:')
 code('''const data = [
@@ -288,7 +288,7 @@ para('This regex is not suitable for campus emails. It rejects real addresses wi
      'The server must validate the email again, because client code can be bypassed.')
 
 # ---------------- TASK 2 ----------------
-heading('Task 2: Analyze Client-Server Interaction and HTTP Semantics (3 Marks)')
+heading('Task 2: Analyze Client-Server Interaction and HTTP Semantics')
 heading('2.1 Analysis of each step', 2)
 table([
     ['Step', 'Request', 'Response', 'Cause in code'],
@@ -345,7 +345,7 @@ para('RFC 9110 says 201 Created should be used when a new resource is created, a
      'This is one reason students got wrong booking confirmations.')
 
 # ---------------- TASK 3 ----------------
-heading('Task 3: Analyze Server-Side Validation, Sessions, and State Management (2 Marks)')
+heading('Task 3: Analyze Server-Side Validation, Sessions, and State Management')
 heading('3.1 priority coercion and Content-Type', 2)
 table([
     ['req.body.priority', '`== 1`', 'Saved as'],
@@ -408,7 +408,7 @@ code('''app.get("/api/bookings", requireLogin, requireRole("student"), listOwnBo
 app.get("/api/admin/summary", requireLogin, requireRole("admin"), getSummary);''')
 
 # ---------------- TASK 4 ----------------
-heading('Task 4: Analyze Routing, Error Handling, and Data Flow Across Tiers (2 Marks)')
+heading('Task 4: Analyze Routing, Error Handling, and Data Flow Across Tiers')
 heading('4.1 Methods and status codes', 2)
 table([
     ['Case', 'Prototype', 'Correct design'],
