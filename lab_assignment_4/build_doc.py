@@ -64,37 +64,30 @@ def code(t):
         p = doc.add_paragraph()
         p.paragraph_format.space_after = Pt(0)
         r = p.add_run(line if line else ' ')
-        r.font.name = 'Courier New'; r.font.size = Pt(8.5)
+        r.font.name = 'Courier New'; r.font.size = Pt(8)
         r._element.rPr.rFonts.set(qn('w:eastAsia'), 'Courier New')
 
-def shot(name, width=5.6):
-    src = os.path.join(R, 'out', name + '.png')
-    im = Image.open(src).convert('RGB')
+def prep(name):
+    im = Image.open(os.path.join(R, 'out', name + '.png')).convert('RGB')
     box = ImageChops.difference(im, Image.new('RGB', im.size, (255, 255, 255))).getbbox()
     pad = 14
     box = (max(box[0]-pad, 0), max(box[1]-pad, 0), min(box[2]+pad, im.width), min(box[3]+pad, im.height))
-    dst = os.path.join(R, 'out', name + '_c.png')
     im = im.crop(box)
-    bar = 56
-    out = Image.new('RGB', (im.width, im.height + bar), 'white')
-    d = ImageDraw.Draw(out)
-    d.rectangle([0, 0, im.width, bar], fill=(222, 225, 230))
-    for i, c in enumerate([(237, 106, 94), (245, 191, 79), (97, 197, 84)]):
-        d.ellipse([20 + i * 36, 18, 40 + i * 36, 38], fill=c)
-    d.rounded_rectangle([140, 10, im.width - 20, bar - 10], radius=16, fill='white')
-    try:
-        f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 22)
-    except OSError:
-        f = ImageFont.load_default()
-    d.text((160, 16), 'localhost:3000', fill=(60, 60, 60), font=f)
-    out.paste(im, (0, bar))
-    d.rectangle([0, 0, out.width - 1, out.height - 1], outline=(40, 40, 40), width=5)
+    out = Image.new('RGB', (im.width + 4, im.height + 4), (60, 60, 60))
+    out.paste(im, (2, 2))
+    dst = os.path.join(R, 'out', name + '_c.png')
     out.save(dst)
-    box = (0, 0, out.width, out.height)
-    w = min(width, (box[2]-box[0]) / 150 * 1.0 + 0.5)
-    p = doc.add_paragraph(); p.paragraph_format.keep_with_next = True
-    p.add_run().add_picture(dst, width=Inches(min(6.3, (box[2]-box[0]) / 190)))
-    p.paragraph_format.space_after = Pt(6)
+    return dst, out.width
+
+def shots(names):
+    for i in range(0, len(names), 2):
+        row = [prep(n) for n in names[i:i+2]]
+        t = doc.add_table(rows=1, cols=2)
+        for cell, (path, w) in zip(t.rows[0].cells, row):
+            para = cell.paragraphs[0]
+            para.paragraph_format.space_after = Pt(4)
+            para.add_run().add_picture(path, width=Inches(min(3.1, w / 290)))
+        doc.add_paragraph().paragraph_format.space_after = Pt(2)
 
 def src(path, start=None):
     return read('app/' + path)
@@ -119,40 +112,23 @@ code(src('routes/products.js').replace(src('routes/products.js')[src('routes/pro
 });
 
 """))
-label('Output: POST a new rubber (201)')
-shot('p1_post', 4.6)
-label('Output: negative price and stock are rejected by the schema (400)')
-shot('p1_bad', 5.6)
-label('Output: GET one product')
-shot('p1_get', 4.6)
-label('Output: PUT updates the stock to 10')
-shot('p1_put', 4.6)
+shots(['p1_post', 'p1_bad', 'p1_get', 'p1_put'])
 
 heading('Problem 2: Referencing another collection', 14)
 text('The Order schema (in models.js above) stores product as an ObjectId with ref: \'Product\'. The route in routes/orders.js:')
 code(src('routes/orders.js'))
-label('Output: an order is created with the product id')
-shot('p2_post', 4.6)
-label('Output: GET /orders/:id returns the order with the full product document')
-shot('p2_get', 4.6)
+shots(['p2_post', 'p2_get'])
 
 heading('Problem 3: Seed script', 14)
 text('Run with node seed.js.')
 code(src('seed.js'))
-label('Output (terminal)')
 code(read('out/seed.txt'))
-label('Output: the seeded products seen from the browser (one extra product was added in Problem 1 testing)')
-shot('p3_list', 5.0)
+shots(['p3_list'])
 
 heading('Problem 4: Search, filter and pagination', 14)
 text('GET / now reads search (name, case-insensitive), category, page and limit (default 5), and returns a meta object next to data.')
 code(src('routes/products.js')[src('routes/products.js').index("router.get('/', async"):src('routes/products.js').index("router.get('/:id'")])
-label('Output: ?search=butterfly')
-shot('p4_search', 5.0)
-label('Output: ?category=ball')
-shot('p4_cat', 5.0)
-label('Output: ?page=2&limit=3')
-shot('p4_page', 5.0)
+shots(['p4_search', 'p4_cat', 'p4_page'])
 
 heading('Problem 5: Role-protected delete', 14)
 text('The User schema has role: admin or staff (default staff). The token carries the role. requireAdmin checks the login first, '
@@ -160,22 +136,12 @@ text('The User schema has role: admin or staff (default staff). The token carrie
 code(src('middleware.js'))
 text('Registration and login (routes/auth.js):')
 code(src('routes/auth.js'))
-label('Output: DELETE with no token (401)')
-shot('p5_none', 4.6)
-label('Output: DELETE with a staff token (403 Forbidden)')
-shot('p5_staff', 4.6)
-label('Output: DELETE with an admin token (200)')
-shot('p5_admin', 4.6)
+shots(['p5_none', 'p5_staff', 'p5_admin'])
 
 heading('Problem 6: API versioning', 14)
 text('All routers are mounted under /api/v1 in index.js, with the explanation in the comment block at the top.')
 code(src('index.js'))
-label('Output: the products route under /api/v1')
-shot('p6_v1', 4.6)
-label('Output: the auth route under /api/v1')
-shot('p6_auth', 4.6)
-label('Output: the old unversioned URL no longer exists (404)')
-shot('p6_old', 4.6)
+shots(['p6_v1', 'p6_auth', 'p6_old'])
 
 for sc in doc.sections:
     pb = OxmlElement('w:pgBorders'); pb.set(qn('w:offsetFrom'), 'page')

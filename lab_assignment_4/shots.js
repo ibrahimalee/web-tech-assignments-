@@ -1,6 +1,6 @@
 const { chromium } = require('/opt/node-tools/node_modules/playwright');
 const BASE = 'http://localhost:3000';
-const html = `<body style="font:14px Consolas,monospace;margin:16px;background:#fff"><div id=h style="font:bold 15px Arial"></div><div id=s style="margin:6px 0;font:14px Arial"></div><pre id=o style="margin:0;white-space:pre-wrap;word-break:break-all"></pre></body>`;
+const html = `<body style="font:bold 15px Consolas,monospace;margin:16px;background:#fff"><div id=h style="font:bold 15px Arial"></div><div id=s style="margin:6px 0;font:bold 14px Arial"></div><pre id=o style="margin:0;font-weight:bold;white-space:pre-wrap;word-break:break-all;font-size:13px"></pre></body>`;
 const ctx = {};
 async function api(method, path, body, token) {
   const r = await fetch(BASE + path, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined });
@@ -8,7 +8,7 @@ async function api(method, path, body, token) {
 }
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 900, height: 400 }, deviceScaleFactor: 1.5 });
+  const page = await browser.newPage({ viewport: { width: 600, height: 300 }, deviceScaleFactor: 1.5 });
   await page.route(BASE + '/tester', r => r.fulfill({ contentType: 'text/html', body: html }));
   const log = [];
   async function shot(name, method, path, body, token) {
@@ -22,7 +22,7 @@ async function api(method, path, body, token) {
       return { status: r.status, json: j };
     }, [method, path, body, token]);
     const h = await page.evaluate(() => document.body.scrollHeight + 10);
-    await page.setViewportSize({ width: 900, height: Math.min(h, 1200) });
+    await page.setViewportSize({ width: 600, height: Math.min(h, 1200) });
     await page.screenshot({ path: `out/${name}.png` });
     log.push(`## ${name}\n${method} ${path}\n${res.status}\n${JSON.stringify(res.json, null, 2)}\n`);
     return res.json;
@@ -38,7 +38,7 @@ async function api(method, path, body, token) {
   const o = await shot('p2_post', 'POST', '/api/v1/orders', { product: id, quantity: 2 });
   await shot('p2_get', 'GET', `/api/v1/orders/${o.data._id}`);
   // P3
-  await shot('p3_list', 'GET', `${P}?limit=10`);
+  await shot('p3_list', 'GET', `${P}?limit=3`);
   // P4
   await shot('p4_search', 'GET', `${P}?search=butterfly`);
   await shot('p4_cat', 'GET', `${P}?category=ball`);
