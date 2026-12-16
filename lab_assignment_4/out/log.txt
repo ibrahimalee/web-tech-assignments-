@@ -1,0 +1,354 @@
+## p1_post
+POST /api/v1/products
+201
+{
+  "success": true,
+  "data": {
+    "name": "Butterfly Tenergy 05 Rubber",
+    "price": 9800,
+    "category": "rubber",
+    "stock": 14,
+    "_id": "6b22c8d55bc86bcd9b4b46e6",
+    "__v": 0
+  }
+}
+
+## p1_bad
+POST /api/v1/products
+400
+{
+  "success": false,
+  "message": "Product validation failed: price: Price cannot be negative, stock: Stock cannot be negative"
+}
+
+## p1_get
+GET /api/v1/products/6b22c8d55bc86bcd9b4b46e6
+200
+{
+  "success": true,
+  "data": {
+    "_id": "6b22c8d55bc86bcd9b4b46e6",
+    "name": "Butterfly Tenergy 05 Rubber",
+    "price": 9800,
+    "category": "rubber",
+    "stock": 14,
+    "__v": 0
+  }
+}
+
+## p1_put
+PUT /api/v1/products/6b22c8d55bc86bcd9b4b46e6
+200
+{
+  "success": true,
+  "data": {
+    "_id": "6b22c8d55bc86bcd9b4b46e6",
+    "name": "Butterfly Tenergy 05 Rubber",
+    "price": 9800,
+    "category": "rubber",
+    "stock": 10,
+    "__v": 0
+  }
+}
+
+## p2_post
+POST /api/v1/orders
+201
+{
+  "success": true,
+  "data": {
+    "product": "6b22c8d55bc86bcd9b4b46e6",
+    "quantity": 2,
+    "_id": "6b22c8d55bc86bcd9b4b46e8",
+    "__v": 0
+  }
+}
+
+## p2_get
+GET /api/v1/orders/6b22c8d55bc86bcd9b4b46e8
+200
+{
+  "success": true,
+  "data": {
+    "_id": "6b22c8d55bc86bcd9b4b46e8",
+    "product": {
+      "_id": "6b22c8d55bc86bcd9b4b46e6",
+      "name": "Butterfly Tenergy 05 Rubber",
+      "price": 9800,
+      "category": "rubber",
+      "stock": 10,
+      "__v": 0
+    },
+    "quantity": 2,
+    "__v": 0
+  }
+}
+
+## p3_list
+GET /api/v1/products?limit=10
+200
+{
+  "success": true,
+  "data": [
+    {
+      "_id": "6b22c8c6ae744eb2c7ba0f40",
+      "name": "Butterfly Timo Boll ALC Blade",
+      "price": 28000,
+      "category": "blade",
+      "stock": 6,
+      "__v": 0
+    },
+    {
+      "_id": "6b22c8c6ae744eb2c7ba0f41",
+      "name": "Stiga Pro Carbon Blade",
+      "price": 15000,
+      "category": "blade",
+      "stock": 9,
+      "__v": 0
+    },
+    {
+      "_id": "6b22c8c6ae744eb2c7ba0f42",
+      "name": "Yasaka Mark V Rubber",
+      "price": 6500,
+      "category": "rubber",
+      "stock": 25,
+      "__v": 0
+    },
+    {
+      "_id": "6b22c8c6ae744eb2c7ba0f43",
+      "name": "DHS Hurricane 3 Rubber",
+      "price": 7200,
+      "category": "rubber",
+      "stock": 18,
+      "__v": 0
+    },
+    {
+      "_id": "6b22c8c6ae744eb2c7ba0f44",
+      "name": "Nittaku 3 Star Balls (6 pack)",
+      "price": 2400,
+      "category": "ball",
+      "stock": 40,
+      "__v": 0
+    },
+    {
+      "_id": "6b22c8c6ae744eb2c7ba0f45",
+      "name": "Joola Training Balls (100 pack)",
+      "price": 5500,
+      "category": "ball",
+      "stock": 12,
+      "__v": 0
+    },
+    {
+      "_id": "6b22c8c6ae744eb2c7ba0f46",
+      "name": "Butterfly Match Table",
+      "price": 85000,
+      "category": "table",
+      "stock": 2,
+      "__v": 0
+    },
+    {
+      "_id": "6b22c8c6ae744eb2c7ba0f47",
+      "name": "Mizuno Wave Medal Shoes",
+      "price": 12500,
+      "category": "shoes",
+      "stock": 7,
+      "__v": 0
+    },
+    {
+      "_id": "6b22c8d55bc86bcd9b4b46e6",
+      "name": "Butterfly Tenergy 05 Rubber",
+      "price": 9800,
+      "category": "rubber",
+      "stock": 10,
+      "__v": 0
+    }
+  ],
+  "meta": {
+    "total": 9,
+    "page": 1,
+    "limit": 10,
+    "totalPages": 1
+  }
+}
+
+## p4_search
+GET /api/v1/products?search=butterfly
+200
+{
+  "success": true,
+  "data": [
+    {
+      "_id": "6b22c8c6ae744eb2c7ba0f40",
+      "name": "Butterfly Timo Boll ALC Blade",
+      "price": 28000,
+      "category": "blade",
+      "stock": 6,
+      "__v": 0
+    },
+    {
+      "_id": "6b22c8c6ae744eb2c7ba0f46",
+      "name": "Butterfly Match Table",
+      "price": 85000,
+      "category": "table",
+      "stock": 2,
+      "__v": 0
+    },
+    {
+      "_id": "6b22c8d55bc86bcd9b4b46e6",
+      "name": "Butterfly Tenergy 05 Rubber",
+      "price": 9800,
+      "category": "rubber",
+      "stock": 10,
+      "__v": 0
+    }
+  ],
+  "meta": {
+    "total": 3,
+    "page": 1,
+    "limit": 5,
+    "totalPages": 1
+  }
+}
+
+## p4_cat
+GET /api/v1/products?category=ball
+200
+{
+  "success": true,
+  "data": [
+    {
+      "_id": "6b22c8c6ae744eb2c7ba0f44",
+      "name": "Nittaku 3 Star Balls (6 pack)",
+      "price": 2400,
+      "category": "ball",
+      "stock": 40,
+      "__v": 0
+    },
+    {
+      "_id": "6b22c8c6ae744eb2c7ba0f45",
+      "name": "Joola Training Balls (100 pack)",
+      "price": 5500,
+      "category": "ball",
+      "stock": 12,
+      "__v": 0
+    }
+  ],
+  "meta": {
+    "total": 2,
+    "page": 1,
+    "limit": 5,
+    "totalPages": 1
+  }
+}
+
+## p4_page
+GET /api/v1/products?page=2&limit=3
+200
+{
+  "success": true,
+  "data": [
+    {
+      "_id": "6b22c8c6ae744eb2c7ba0f43",
+      "name": "DHS Hurricane 3 Rubber",
+      "price": 7200,
+      "category": "rubber",
+      "stock": 18,
+      "__v": 0
+    },
+    {
+      "_id": "6b22c8c6ae744eb2c7ba0f44",
+      "name": "Nittaku 3 Star Balls (6 pack)",
+      "price": 2400,
+      "category": "ball",
+      "stock": 40,
+      "__v": 0
+    },
+    {
+      "_id": "6b22c8c6ae744eb2c7ba0f45",
+      "name": "Joola Training Balls (100 pack)",
+      "price": 5500,
+      "category": "ball",
+      "stock": 12,
+      "__v": 0
+    }
+  ],
+  "meta": {
+    "total": 9,
+    "page": 2,
+    "limit": 3,
+    "totalPages": 3
+  }
+}
+
+## p5_none
+DELETE /api/v1/products/6b22c8d55bc86bcd9b4b46e6
+401
+{
+  "success": false,
+  "message": "Login required"
+}
+
+## p5_staff
+DELETE /api/v1/products/6b22c8d55bc86bcd9b4b46e6
+403
+{
+  "success": false,
+  "message": "Admins only"
+}
+
+## p5_admin
+DELETE /api/v1/products/6b22c8d55bc86bcd9b4b46e6
+200
+{
+  "success": true,
+  "data": {
+    "_id": "6b22c8d55bc86bcd9b4b46e6",
+    "name": "Butterfly Tenergy 05 Rubber",
+    "price": 9800,
+    "category": "rubber",
+    "stock": 10,
+    "__v": 0
+  }
+}
+
+## p6_v1
+GET /api/v1/products?limit=2
+200
+{
+  "success": true,
+  "data": [
+    {
+      "_id": "6b22c8c6ae744eb2c7ba0f40",
+      "name": "Butterfly Timo Boll ALC Blade",
+      "price": 28000,
+      "category": "blade",
+      "stock": 6,
+      "__v": 0
+    },
+    {
+      "_id": "6b22c8c6ae744eb2c7ba0f41",
+      "name": "Stiga Pro Carbon Blade",
+      "price": 15000,
+      "category": "blade",
+      "stock": 9,
+      "__v": 0
+    }
+  ],
+  "meta": {
+    "total": 8,
+    "page": 1,
+    "limit": 2,
+    "totalPages": 4
+  }
+}
+
+## p6_auth
+POST /api/v1/auth/login
+200
+{
+  "success": true,
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMjJjOGQ2NWJjODZiY2Q5YjRiNDZlOSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTc5NzQ0MTc1MCwiZXhwIjoxNzk3NDQ1MzUwfQ.-632RD0o7sXqo8sM-l7Qw90yyomfwsaNV3E_O6x7XHk",
+    "role": "admin"
+  }
+}
