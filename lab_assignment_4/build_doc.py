@@ -5,7 +5,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 R = os.path.dirname(os.path.abspath(__file__))
 doc = Document(os.path.join(R, 'cover.docx'))
@@ -74,7 +74,23 @@ def shot(name, width=5.6):
     pad = 14
     box = (max(box[0]-pad, 0), max(box[1]-pad, 0), min(box[2]+pad, im.width), min(box[3]+pad, im.height))
     dst = os.path.join(R, 'out', name + '_c.png')
-    im.crop(box).save(dst)
+    im = im.crop(box)
+    bar = 56
+    out = Image.new('RGB', (im.width, im.height + bar), 'white')
+    d = ImageDraw.Draw(out)
+    d.rectangle([0, 0, im.width, bar], fill=(222, 225, 230))
+    for i, c in enumerate([(237, 106, 94), (245, 191, 79), (97, 197, 84)]):
+        d.ellipse([20 + i * 36, 18, 40 + i * 36, 38], fill=c)
+    d.rounded_rectangle([140, 10, im.width - 20, bar - 10], radius=16, fill='white')
+    try:
+        f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 22)
+    except OSError:
+        f = ImageFont.load_default()
+    d.text((160, 16), 'localhost:3000', fill=(60, 60, 60), font=f)
+    out.paste(im, (0, bar))
+    d.rectangle([0, 0, out.width - 1, out.height - 1], outline=(40, 40, 40), width=5)
+    out.save(dst)
+    box = (0, 0, out.width, out.height)
     w = min(width, (box[2]-box[0]) / 150 * 1.0 + 0.5)
     p = doc.add_paragraph(); p.paragraph_format.keep_with_next = True
     p.add_run().add_picture(dst, width=Inches(min(6.3, (box[2]-box[0]) / 190)))
@@ -161,6 +177,15 @@ shot('p6_auth', 4.6)
 label('Output: the old unversioned URL no longer exists (404)')
 shot('p6_old', 4.6)
 
+for sc in doc.sections:
+    pb = OxmlElement('w:pgBorders'); pb.set(qn('w:offsetFrom'), 'page')
+    for side in ('top', 'left', 'bottom', 'right'):
+        b = OxmlElement('w:' + side)
+        for k, v in (('val', 'threeDEmboss'), ('sz', '24'), ('space', '24'), ('color', '2F3C8F')):
+            b.set(qn('w:' + k), v)
+        pb.append(b)
+    pg = sc._sectPr.find(qn('w:pgMar'))
+    pg.addnext(pb)
 doc.core_properties.author = 'Hafiz Muhammad Ibrahim Ali'
 doc.core_properties.title = 'Web Technologies Lab Assignment 4'
 doc.save(os.path.join(R, 'Lab_Assignment_4_Solutions.docx'))
