@@ -17,7 +17,7 @@ def set_runs(p, texts):
         r.text = ''
 
 set_runs(cp[1], ['Web Technologies'])
-set_runs(cp[2], ['ASSIGNMENT', ''])
+set_runs(cp[2], ['ASSIGNMENT ', '# 04'])
 set_runs(cp[9], ['Submission Date: ', '17', 'th', ' December, 2026'])
 set_runs(cp[10], ['Instructor: ', 'Sir Saifullah', ' Ijaz', ''])
 
@@ -209,20 +209,6 @@ text('Hybrid approach: the public event listing (for example "Upcoming: Table Te
      'a fast first view, with React taking over only for the register button and seat count. This gives each section the '
      'approach that matches its job: SSR where pages are mostly read and protected by cookies, CSR where the user interacts, '
      'and neither choice is a fix for slowness or staleness by itself.')
-
-heading('References', 12)
-for r in [
-    'RFC 7519, JSON Web Token (JWT). https://www.rfc-editor.org/rfc/rfc7519',
-    'OWASP, Session Management Cheat Sheet. https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html',
-    'Express.js, Error handling guide. https://expressjs.com/en/guide/error-handling.html',
-    'MongoDB Manual, Atomicity and Transactions. https://www.mongodb.com/docs/manual/core/write-operations-atomicity/',
-    'Mongoose Docs, Validation. https://mongoosejs.com/docs/validation.html',
-    'PostgreSQL Documentation, Explicit Locking. https://www.postgresql.org/docs/current/explicit-locking.html',
-    'Prisma Docs, Transactions and batch queries. https://www.prisma.io/docs/orm/prisma-client/queries/transactions',
-    'MDN Web Docs, HTTP caching. https://developer.mozilla.org/en-US/docs/Web/HTTP/Caching',
-]:
-    p = doc.add_paragraph(r, style=None); p.paragraph_format.space_after = Pt(1)
-    for run in p.runs: run.font.size = Pt(9)
 
 for sc in doc.sections:
     pb = OxmlElement('w:pgBorders'); pb.set(qn('w:offsetFrom'), 'page')
